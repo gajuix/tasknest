@@ -1,0 +1,25 @@
+using TaskNest.Core.Entities;
+
+namespace TaskNest.Core.Interfaces;
+
+/// <summary>
+/// Bağımlı repository'leri bir araya toplar ve transaction yönetimi sağlar.
+/// Servisler bu interface aracılığıyla tüm repository'lere erişir.
+/// </summary>
+public interface IUnitOfWork : IDisposable
+{
+    IUserRepository Users { get; }
+    ITaskRepository Tasks { get; }
+    IBoardRepository Boards { get; }
+    IProjectRepository Projects { get; }
+    ITenantRepository Tenants { get; }
+    INotificationRepository Notifications { get; }
+
+    /// <summary>Belirli entity türü için generic repository döner.</summary>
+    IGenericRepository<T> Repository<T>() where T : BaseEntity;
+
+    Task<int> SaveChangesAsync(CancellationToken ct = default);
+    Task BeginTransactionAsync(CancellationToken ct = default);
+    Task CommitAsync(CancellationToken ct = default);
+    Task RollbackAsync(CancellationToken ct = default);
+}
