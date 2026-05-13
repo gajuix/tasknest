@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TaskNest.Api/TaskNest.Api.csproj" />
+    <Project Path="src/TaskNest.Application/TaskNest.Application.csproj" />
+    <Project Path="src/TaskNest.Core/TaskNest.Core.csproj" />
+    <Project Path="src/TaskNest.Infrastructure/TaskNest.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TaskNest.Tests/TaskNest.Tests.csproj" />
+  </Folder>
+</Solution>

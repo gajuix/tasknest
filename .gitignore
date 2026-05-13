@@ -1,0 +1,36 @@
+## .NET / C#
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.DotSettings.user
+
+## NuGet
+*.nupkg
+.nuget/
+
+## User Secrets
+*/appsettings.*.json
+!*/appsettings.json
+!*/appsettings.Example.json
+
+## Logs
+logs/
+*.log
+
+## OS
+.DS_Store
+Thumbs.db
+
+## Angular
+tasknest-web/node_modules/
+tasknest-web/dist/
+tasknest-web/.angular/
+
+## Docker
+docker-compose.override.yml
+
+## IDE
+.idea/
+*.swp
