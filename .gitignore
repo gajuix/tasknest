@@ -5,6 +5,8 @@ obj/
 *.suo
 .vs/
 *.DotSettings.user
+*.slnx
+*.lscache
 
 ## NuGet
 *.nupkg
