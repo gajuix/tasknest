@@ -8,6 +8,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- TenantResolutionMiddleware için HttpContext erişimi; NuGet paketi değil, .NET framework ref -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\TaskNest.Application\TaskNest.Application.csproj" />
     <ProjectReference Include="..\TaskNest.Core\TaskNest.Core.csproj" />
   </ItemGroup>
@@ -24,6 +29,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="7.*" />
   </ItemGroup>
 
 </Project>

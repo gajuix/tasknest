@@ -1,0 +1,70 @@
+using Microsoft.EntityFrameworkCore.Storage;
+using TaskNest.Core.Entities;
+using TaskNest.Core.Interfaces;
+using TaskNest.Infrastructure.Data;
+
+namespace TaskNest.Infrastructure.Repositories;
+
+/// <summary>
+/// Tüm repository'leri kapsar, transaction yönetimini sağlar.
+/// Scoped lifetime: aynı HTTP isteğinde DbContext ile aynı instance paylaşılır.
+/// </summary>
+public class UnitOfWork : IUnitOfWork
+{
+    private readonly TaskNestDbContext _context;
+    private IDbContextTransaction? _transaction;
+
+    private IUserRepository? _users;
+    private ITaskRepository? _tasks;
+    private IBoardRepository? _boards;
+    private IProjectRepository? _projects;
+    private ITenantRepository? _tenants;
+    private INotificationRepository? _notifications;
+
+    public UnitOfWork(TaskNestDbContext context)
+    {
+        _context = context;
+    }
+
+    public IUserRepository Users => _users ??= new UserRepository(_context);
+    public ITaskRepository Tasks => _tasks ??= new TaskRepository(_context);
+    public IBoardRepository Boards => _boards ??= new BoardRepository(_context);
+    public IProjectRepository Projects => _projects ??= new ProjectRepository(_context);
+    public ITenantRepository Tenants => _tenants ??= new TenantRepository(_context);
+    public INotificationRepository Notifications => _notifications ??= new NotificationRepository(_context);
+
+    public IGenericRepository<T> Repository<T>() where T : BaseEntity
+        => new GenericRepository<T>(_context);
+
+    public async Task<int> SaveChangesAsync(CancellationToken ct = default)
+        => await _context.SaveChangesAsync(ct);
+
+    public async Task BeginTransactionAsync(CancellationToken ct = default)
+        => _transaction = await _context.Database.BeginTransactionAsync(ct);
+
+    public async Task CommitAsync(CancellationToken ct = default)
+    {
+        if (_transaction is not null)
+        {
+            await _transaction.CommitAsync(ct);
+            await _transaction.DisposeAsync();
+            _transaction = null;
+        }
+    }
+
+    public async Task RollbackAsync(CancellationToken ct = default)
+    {
+        if (_transaction is not null)
+        {
+            await _transaction.RollbackAsync(ct);
+            await _transaction.DisposeAsync();
+            _transaction = null;
+        }
+    }
+
+    public void Dispose()
+    {
+        _transaction?.Dispose();
+        _context.Dispose();
+    }
+}
