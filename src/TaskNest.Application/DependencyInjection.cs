@@ -2,6 +2,9 @@ using System.Reflection;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using TaskNest.Application.Auth;
+using TaskNest.Application.Authorization;
+using TaskNest.Application.Project;
+using TaskNest.Application.Workspace;
 
 namespace TaskNest.Application;
 
@@ -18,6 +21,13 @@ public static class DependencyInjection
 
         // Auth servisi
         services.AddScoped<IAuthService, AuthService>();
+
+        // Authorization helper
+        services.AddScoped<IWorkspaceAuthorizationService, WorkspaceAuthorizationService>();
+
+        // Phase 2 servisleri
+        services.AddScoped<IWorkspaceService, WorkspaceService>();
+        services.AddScoped<IProjectService, ProjectService>();
 
         return services;
     }

@@ -6,6 +6,10 @@ using TaskNest.Core.Constants;
 using TaskNest.Core.Entities;
 using TaskNest.Core.Exceptions;
 using TaskNest.Core.Interfaces;
+// Alias'lar: Application namespace'leriyle çakışan entity tipleri için
+using ProjectEntity = TaskNest.Core.Entities.Project;
+using UserEntity = TaskNest.Core.Entities.User;
+using WorkspaceEntity = TaskNest.Core.Entities.Workspace;
 
 namespace TaskNest.Application.Auth;
 
@@ -68,13 +72,13 @@ public class AuthService : IAuthService
             await _uow.Repository<User>().AddAsync(owner, ct);
 
             // 3. Default workspace
-            var workspace = new Workspace
+            var workspace = new WorkspaceEntity
             {
                 TenantId = tenant.Id,
                 Name = dto.CompanyName.Trim(),
                 CreatedByUserId = owner.Id,
             };
-            await _uow.Repository<Workspace>().AddAsync(workspace, ct);
+            await _uow.Repository<WorkspaceEntity>().AddAsync(workspace, ct);
 
             // Owner → workspace Admin üyeliği
             var wsMember = new WorkspaceMember
@@ -87,14 +91,14 @@ public class AuthService : IAuthService
             await _uow.Repository<WorkspaceMember>().AddAsync(wsMember, ct);
 
             // 4. Default project
-            var project = new Project
+            var project = new ProjectEntity
             {
                 TenantId = tenant.Id,
                 WorkspaceId = workspace.Id,
                 Name = "Welcome to TaskNest",
                 CreatedByUserId = owner.Id,
             };
-            await _uow.Repository<Project>().AddAsync(project, ct);
+            await _uow.Repository<ProjectEntity>().AddAsync(project, ct);
 
             // Owner → project Admin üyeliği
             var pmMember = new ProjectMember
