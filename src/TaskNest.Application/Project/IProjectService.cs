@@ -10,9 +10,6 @@ public interface IProjectService
     Task<ProjectDto> UpdateAsync(Guid userId, Guid projectId, UpdateProjectDto dto, CancellationToken ct = default);
     Task DeleteAsync(Guid userId, Guid projectId, bool force, CancellationToken ct = default);
     Task<ProjectMemberDto> AddMemberAsync(Guid userId, Guid projectId, AddProjectMemberDto dto, CancellationToken ct = default);
-    Task<ProjectMemberDto> UpdateMemberRoleAsync(Guid userId, Guid projectId, Guid targetUserId, UpdateMemberRoleDto dto, CancellationToken ct = default);
+    Task<ProjectMemberDto> UpdateMemberRoleAsync(Guid userId, Guid projectId, Guid targetUserId, UpdateProjectMemberRoleDto dto, CancellationToken ct = default);
     Task RemoveMemberAsync(Guid userId, Guid projectId, Guid targetUserId, CancellationToken ct = default);
 }
-
-/// <summary>UpdateMemberRole için</summary>
-public record UpdateMemberRoleDto(string Role);

@@ -29,7 +29,7 @@ public class WorkspaceControllerTests : IClassFixture<CustomWebApplicationFactor
         var client = CreateClient();
         var slug = "ws-test-" + Guid.NewGuid().ToString("N")[..8];
         var email = $"owner-{Guid.NewGuid():N}@wstest.com";
-        var reg = new RegisterTenantDto("WS Test Co", slug, email, "Strong123", "Ada", "L");
+        var reg = new RegisterTenantDto("WS Test Co", slug, email, "Strong123", "Ada", "Lo");
         var resp = await client.PostAsJsonAsync("/api/auth/register-tenant", reg);
         var result = await resp.Content.ReadFromJsonAsync<RegisterTenantResultDto>();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", result!.AccessToken);

@@ -26,7 +26,7 @@ public class ProjectControllerTests : IClassFixture<CustomWebApplicationFactory>
         var client = CreateClient();
         var slug = "proj-test-" + Guid.NewGuid().ToString("N")[..8];
         var email = $"owner-{Guid.NewGuid():N}@projtest.com";
-        var reg = new RegisterTenantDto("Proj Test Co", slug, email, "Strong123", "Ada", "L");
+        var reg = new RegisterTenantDto("Proj Test Co", slug, email, "Strong123", "Ada", "Lo");
         var resp = await client.PostAsJsonAsync("/api/auth/register-tenant", reg);
         var result = await resp.Content.ReadFromJsonAsync<RegisterTenantResultDto>();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", result!.AccessToken);
@@ -102,7 +102,7 @@ public class ProjectControllerTests : IClassFixture<CustomWebApplicationFactory>
         // Tenant B — farklı müşteri
         var clientB = CreateClient();
         var slugB = "proj-b-" + Guid.NewGuid().ToString("N")[..8];
-        var regB = new RegisterTenantDto("Proj B", slugB, $"b-{Guid.NewGuid():N}@t.com", "Strong123", "B", "B");
+        var regB = new RegisterTenantDto("Proj B", slugB, $"b-{Guid.NewGuid():N}@t.com", "Strong123", "Bob", "Bo");
         var respB = await clientB.PostAsJsonAsync("/api/auth/register-tenant", regB);
         var regResultB = await respB.Content.ReadFromJsonAsync<RegisterTenantResultDto>();
         clientB.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", regResultB!.AccessToken);
@@ -129,5 +129,19 @@ public class ProjectControllerTests : IClassFixture<CustomWebApplicationFactory>
         var response = await client.DeleteAsync($"/api/projects/{created!.Id}");
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    // ─── Test 6: Color validation — kırmızı → 400 ────────────────────────
+
+    [Fact]
+    public async Task CreateProject_InvalidColor_Returns400()
+    {
+        var (client, _, wsId, _) = await SetupAsync();
+
+        // Hex olmayan color değeri
+        var dto = new CreateProjectDto(wsId, "Bad Color Project", Color: "kırmızı");
+        var response = await client.PostAsJsonAsync("/api/projects", dto);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 }

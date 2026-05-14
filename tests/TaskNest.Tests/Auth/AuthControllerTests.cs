@@ -54,8 +54,8 @@ public class AuthControllerTests : IClassFixture<CustomWebApplicationFactory>
         // Arrange
         var client = CreateClient();
         var slug = "dup-slug-" + Guid.NewGuid().ToString("N")[..8];
-        var dto1 = new RegisterTenantDto("Co1", slug, $"o1-{Guid.NewGuid():N}@t.com", "Strong123", "A", "B");
-        var dto2 = new RegisterTenantDto("Co2", slug, $"o2-{Guid.NewGuid():N}@t.com", "Strong123", "C", "D");
+        var dto1 = new RegisterTenantDto("Co1", slug, $"o1-{Guid.NewGuid():N}@t.com", "Strong123", "Ada", "Bo");
+        var dto2 = new RegisterTenantDto("Co2", slug, $"o2-{Guid.NewGuid():N}@t.com", "Strong123", "Carl", "Do");
 
         // Act
         await client.PostAsJsonAsync("/api/auth/register-tenant", dto1);
@@ -74,7 +74,7 @@ public class AuthControllerTests : IClassFixture<CustomWebApplicationFactory>
         var client = CreateClient();
         var email = $"login-{Guid.NewGuid():N}@test.com";
         var slug = "login-co-" + Guid.NewGuid().ToString("N")[..8];
-        var regDto = new RegisterTenantDto("Login Co", slug, email, "Strong123", "Ada", "L");
+        var regDto = new RegisterTenantDto("Login Co", slug, email, "Strong123", "Ada", "Lo");
         await client.PostAsJsonAsync("/api/auth/register-tenant", regDto);
 
         // Act
@@ -94,7 +94,7 @@ public class AuthControllerTests : IClassFixture<CustomWebApplicationFactory>
         var client = CreateClient();
         var email = $"wrong-{Guid.NewGuid():N}@test.com";
         var slug = "wrong-co-" + Guid.NewGuid().ToString("N")[..8];
-        var regDto = new RegisterTenantDto("Wrong Co", slug, email, "Strong123", "A", "B");
+        var regDto = new RegisterTenantDto("Wrong Co", slug, email, "Strong123", "Ada", "Bo");
         await client.PostAsJsonAsync("/api/auth/register-tenant", regDto);
 
         // Act
@@ -116,7 +116,7 @@ public class AuthControllerTests : IClassFixture<CustomWebApplicationFactory>
         // Tenant A kullanıcısı kayıt ve giriş
         var emailA = $"ta-{Guid.NewGuid():N}@test.com";
         var slugA = "tenant-a-" + Guid.NewGuid().ToString("N")[..8];
-        var regA = new RegisterTenantDto("Tenant A", slugA, emailA, "Strong123", "A", "User");
+        var regA = new RegisterTenantDto("Tenant A", slugA, emailA, "Strong123", "Ada", "User");
         var regResponse = await client.PostAsJsonAsync("/api/auth/register-tenant", regA);
         var regResult = await regResponse.Content.ReadFromJsonAsync<RegisterTenantResultDto>();
         var tokenA = regResult!.AccessToken;
@@ -125,7 +125,7 @@ public class AuthControllerTests : IClassFixture<CustomWebApplicationFactory>
         // Tenant B kullanıcısı kayıt
         var emailB = $"tb-{Guid.NewGuid():N}@test.com";
         var slugB = "tenant-b-" + Guid.NewGuid().ToString("N")[..8];
-        var regB = new RegisterTenantDto("Tenant B", slugB, emailB, "Strong123", "B", "User");
+        var regB = new RegisterTenantDto("Tenant B", slugB, emailB, "Strong123", "Bob", "User");
         var regResponseB = await client.PostAsJsonAsync("/api/auth/register-tenant", regB);
         var regResultB = await regResponseB.Content.ReadFromJsonAsync<RegisterTenantResultDto>();
         var tenantBUserId = regResultB!.User.Id;

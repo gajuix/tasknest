@@ -218,7 +218,7 @@ public class ProjectService : IProjectService
         return _mapper.Map<ProjectMemberDto>(member);
     }
 
-    public async Task<ProjectMemberDto> UpdateMemberRoleAsync(Guid userId, Guid projectId, Guid targetUserId, UpdateMemberRoleDto dto, CancellationToken ct = default)
+    public async Task<ProjectMemberDto> UpdateMemberRoleAsync(Guid userId, Guid projectId, Guid targetUserId, UpdateProjectMemberRoleDto dto, CancellationToken ct = default)
     {
         await _auth.EnsureCanManageProjectAsync(userId, projectId, ct);
 

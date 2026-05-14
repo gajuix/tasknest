@@ -73,7 +73,7 @@ public class ProjectController : ControllerBase
 
     /// <summary>Üye rolünü güncelle.</summary>
     [HttpPatch("{id}/members/{userId}")]
-    public async Task<IActionResult> UpdateMemberRole(Guid id, Guid userId, [FromBody] UpdateMemberRoleDto dto, CancellationToken ct)
+    public async Task<IActionResult> UpdateMemberRole(Guid id, Guid userId, [FromBody] UpdateProjectMemberRoleDto dto, CancellationToken ct)
     {
         var result = await _projectService.UpdateMemberRoleAsync(_currentUser.UserId, id, userId, dto, ct);
         return Ok(result);

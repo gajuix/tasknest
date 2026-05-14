@@ -5,6 +5,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Serilog;
 using Serilog.Events;
+using TaskNest.Api.Filters;
 using TaskNest.Api.Middleware;
 using TaskNest.Api.Services;
 using TaskNest.Application;
@@ -90,7 +91,10 @@ try
     builder.Services.AddAuthorization();
 
     // ─── Controllers ────────────────────────────────────────────────────────
-    builder.Services.AddControllers();
+    // ValidationActionFilter: FluentValidation validator'larını request pipeline'a bağlar
+    builder.Services.AddControllers(options =>
+        options.Filters.Add<ValidationActionFilter>());
+    builder.Services.AddScoped<ValidationActionFilter>();
 
     // ─── Swagger ────────────────────────────────────────────────────────────
     builder.Services.AddEndpointsApiExplorer();
