@@ -54,6 +54,12 @@ TemporaryDependencyNodeTargetIdentifier=net8.0
 
 [sourceFiles]
 <NUGET>/microsoft.net.test.sdk/17.8.0/build/netcoreapp3.1/Microsoft.NET.Test.Sdk.Program.cs
+Auth/
+ AuthControllerTests.cs
+ AuthServiceTests.cs
+Helpers/
+ CustomWebApplicationFactory.cs
+ TestDataBuilder.cs
 obj/Debug/net8.0/
  .NETCoreApp,Version=v8.0.AssemblyAttributes.cs
  TaskNest.Tests.AssemblyInfo.cs
@@ -475,5 +481,6 @@ obj/Debug/net8.0/
   xunit.analyzers.fixes.dll
 
 [analyzerConfigFiles]
+../../.editorconfig
 <DOTNET>/sdk/10.0.204/Sdks/Microsoft.NET.Sdk/analyzers/build/config/analysislevel_8_default.globalconfig
 obj/Debug/net8.0/TaskNest.Tests.GeneratedMSBuildEditorConfig.editorconfig
