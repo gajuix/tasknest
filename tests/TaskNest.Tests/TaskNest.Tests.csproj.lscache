@@ -21,7 +21,7 @@ ProjectAssetsFile=<PATH>obj/project.assets.json
 RootNamespace=TaskNest.Tests
 RunAnalyzers=
 RunAnalyzersDuringLiveAnalysis=
-SolutionPath=<PATH>../../TaskNest.slnx
+SolutionPath=<PATH>../../TaskNest.sln
 TargetFrameworkIdentifier=.NETCoreApp
 TargetPath=<PATH>bin/Debug/net8.0/TaskNest.Tests.dll
 TargetRefPath=<PATH>obj/Debug/net8.0/ref/TaskNest.Tests.dll
@@ -397,12 +397,12 @@ obj/Debug/net8.0/
  microsoft.extensions.primitives/10.0.2/lib/net8.0/Microsoft.Extensions.Primitives.dll
  microsoft.identity.client.extensions.msal/4.61.3/lib/net6.0/Microsoft.Identity.Client.Extensions.Msal.dll
  microsoft.identity.client/4.61.3/lib/net6.0/Microsoft.Identity.Client.dll
- microsoft.identitymodel.abstractions/7.1.2/lib/net8.0/Microsoft.IdentityModel.Abstractions.dll
- microsoft.identitymodel.jsonwebtokens/7.1.2/lib/net8.0/Microsoft.IdentityModel.JsonWebTokens.dll
- microsoft.identitymodel.logging/7.1.2/lib/net8.0/Microsoft.IdentityModel.Logging.dll
+ microsoft.identitymodel.abstractions/8.18.0/lib/net8.0/Microsoft.IdentityModel.Abstractions.dll
+ microsoft.identitymodel.jsonwebtokens/8.18.0/lib/net8.0/Microsoft.IdentityModel.JsonWebTokens.dll
+ microsoft.identitymodel.logging/8.18.0/lib/net8.0/Microsoft.IdentityModel.Logging.dll
  microsoft.identitymodel.protocols.openidconnect/7.1.2/lib/net8.0/Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
  microsoft.identitymodel.protocols/7.1.2/lib/net8.0/Microsoft.IdentityModel.Protocols.dll
- microsoft.identitymodel.tokens/7.1.2/lib/net8.0/Microsoft.IdentityModel.Tokens.dll
+ microsoft.identitymodel.tokens/8.18.0/lib/net8.0/Microsoft.IdentityModel.Tokens.dll
  microsoft.openapi/1.2.3/lib/netstandard2.0/Microsoft.OpenApi.dll
  microsoft.sqlserver.server/1.0.0/lib/netstandard2.0/Microsoft.SqlServer.Server.dll
  microsoft.testplatform.testhost/17.8.0/lib/netcoreapp3.1/
@@ -435,7 +435,7 @@ obj/Debug/net8.0/
  system.configuration.configurationmanager/6.0.1/lib/net6.0/System.Configuration.ConfigurationManager.dll
  system.diagnostics.diagnosticsource/10.0.2/lib/net8.0/System.Diagnostics.DiagnosticSource.dll
  system.drawing.common/6.0.0/lib/net6.0/System.Drawing.Common.dll
- system.identitymodel.tokens.jwt/7.1.2/lib/net8.0/System.IdentityModel.Tokens.Jwt.dll
+ system.identitymodel.tokens.jwt/8.18.0/lib/net8.0/System.IdentityModel.Tokens.Jwt.dll
  system.io.hashing/10.0.3/lib/net8.0/System.IO.Hashing.dll
  system.io.pipelines/10.0.1/lib/net8.0/System.IO.Pipelines.dll
  system.memory.data/10.0.1/lib/net8.0/System.Memory.Data.dll

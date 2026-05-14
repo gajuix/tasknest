@@ -1,6 +1,6 @@
 using TaskNest.Core.Interfaces;
 
-namespace TaskNest.Application.Security;
+namespace TaskNest.Infrastructure.Security;
 
 /// <summary>BCrypt work factor 11 — brute-force saldırılarına karşı yeterli gecikme sağlar.</summary>
 public class BCryptPasswordHasher : IPasswordHasher

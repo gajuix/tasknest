@@ -39,6 +39,9 @@ public static class DependencyInjection
         services.Configure<JwtSettings>(configuration.GetSection("Jwt"));
         services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
 
+        // Password hasher — BCrypt implementation Infrastructure'da (BCrypt.Net-Next paketi burada)
+        services.AddScoped<IPasswordHasher, BCryptPasswordHasher>();
+
         return services;
     }
 }

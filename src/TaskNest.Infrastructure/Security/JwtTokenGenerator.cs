@@ -18,6 +18,11 @@ public class JwtTokenGenerator : IJwtTokenGenerator
         _settings = settings.Value;
     }
 
+    /// <summary>
+    /// Kullanıcı claim'leri ile imzalı JWT üretir.
+    /// Role claim kısa ad ("role") kullanır — ClaimTypes.Role değil.
+    /// Api'de TokenValidationParameters.RoleClaimType = "role" set edilmeli.
+    /// </summary>
     public string GenerateAccessToken(User user)
     {
         var claims = new[]
@@ -25,7 +30,7 @@ public class JwtTokenGenerator : IJwtTokenGenerator
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new Claim(JwtRegisteredClaimNames.Email, user.Email),
             new Claim("tenant_id", user.TenantId.ToString()),
-            new Claim(ClaimTypes.Role, user.TenantRole),
+            new Claim("role", user.TenantRole),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new Claim(JwtRegisteredClaimNames.Iat,
                 DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(),

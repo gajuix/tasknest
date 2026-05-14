@@ -1,8 +1,6 @@
 using System.Reflection;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
-using TaskNest.Application.Security;
-using TaskNest.Core.Interfaces;
 
 namespace TaskNest.Application;
 
@@ -16,9 +14,6 @@ public static class DependencyInjection
 
         // FluentValidation — tüm validator'ları otomatik kayıt eder
         services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
-
-        // Password hasher — BCrypt implementation Application'da çünkü paket buraya ait
-        services.AddScoped<IPasswordHasher, BCryptPasswordHasher>();
 
         return services;
     }
