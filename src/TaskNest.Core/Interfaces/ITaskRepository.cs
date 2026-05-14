@@ -12,4 +12,7 @@ public interface ITaskRepository : IGenericRepository<TaskItem>
 
     /// <summary>Listedeki görevlerin pozisyonlarını 100-200-300 şeklinde yeniden numaralandırır.</summary>
     Task ReorderInListAsync(Guid listId, CancellationToken ct = default);
+
+    /// <summary>Proje bazında toplam ve tamamlanan görev sayısını döner.</summary>
+    Task<(int Total, int Completed)> GetCountsByProjectAsync(Guid projectId, CancellationToken ct = default);
 }

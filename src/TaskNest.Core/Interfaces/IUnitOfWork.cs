@@ -9,6 +9,7 @@ namespace TaskNest.Core.Interfaces;
 public interface IUnitOfWork : IDisposable
 {
     IUserRepository Users { get; }
+    IWorkspaceRepository Workspaces { get; }
     ITaskRepository Tasks { get; }
     IBoardRepository Boards { get; }
     IProjectRepository Projects { get; }
