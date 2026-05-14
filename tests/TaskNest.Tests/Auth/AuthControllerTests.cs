@@ -12,6 +12,7 @@ namespace TaskNest.Tests.Auth;
 /// Integration testler — InMemory DB ile tam HTTP pipeline testi.
 /// Her test metodunun kendi factory + DB instance'ı vardır (test izolasyonu).
 /// </summary>
+[Collection("Integration")]
 public class AuthControllerTests : IClassFixture<CustomWebApplicationFactory>
 {
     private readonly CustomWebApplicationFactory _factory;

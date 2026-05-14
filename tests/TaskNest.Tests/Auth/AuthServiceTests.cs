@@ -9,6 +9,8 @@ using TaskNest.Core.Entities;
 using TaskNest.Core.Exceptions;
 using TaskNest.Core.Interfaces;
 using TaskNest.Tests.Helpers;
+using ProjectEntity = TaskNest.Core.Entities.Project;
+using WorkspaceEntity = TaskNest.Core.Entities.Workspace;
 
 namespace TaskNest.Tests.Auth;
 
@@ -26,9 +28,9 @@ public class AuthServiceTests
     private readonly Mock<IGenericRepository<RefreshToken>> _refreshRepo;
     private readonly Mock<IGenericRepository<Tenant>> _tenantGenericRepo;
     private readonly Mock<IGenericRepository<User>> _userGenericRepo;
-    private readonly Mock<IGenericRepository<Workspace>> _wsRepo;
+    private readonly Mock<IGenericRepository<WorkspaceEntity>> _wsRepo;
     private readonly Mock<IGenericRepository<WorkspaceMember>> _wsMemberRepo;
-    private readonly Mock<IGenericRepository<Project>> _projectRepo;
+    private readonly Mock<IGenericRepository<ProjectEntity>> _projectRepo;
     private readonly Mock<IGenericRepository<ProjectMember>> _pmRepo;
     private readonly Mock<IGenericRepository<Board>> _boardRepo;
     private readonly Mock<IGenericRepository<TaskNest.Core.Entities.List>> _listRepo;
@@ -46,9 +48,9 @@ public class AuthServiceTests
         _refreshRepo = new Mock<IGenericRepository<RefreshToken>>();
         _tenantGenericRepo = new Mock<IGenericRepository<Tenant>>();
         _userGenericRepo = new Mock<IGenericRepository<User>>();
-        _wsRepo = new Mock<IGenericRepository<Workspace>>();
+        _wsRepo = new Mock<IGenericRepository<WorkspaceEntity>>();
         _wsMemberRepo = new Mock<IGenericRepository<WorkspaceMember>>();
-        _projectRepo = new Mock<IGenericRepository<Project>>();
+        _projectRepo = new Mock<IGenericRepository<ProjectEntity>>();
         _pmRepo = new Mock<IGenericRepository<ProjectMember>>();
         _boardRepo = new Mock<IGenericRepository<Board>>();
         _listRepo = new Mock<IGenericRepository<TaskNest.Core.Entities.List>>();
@@ -62,9 +64,9 @@ public class AuthServiceTests
         _uow.Setup(u => u.Repository<RefreshToken>()).Returns(_refreshRepo.Object);
         _uow.Setup(u => u.Repository<Tenant>()).Returns(_tenantGenericRepo.Object);
         _uow.Setup(u => u.Repository<User>()).Returns(_userGenericRepo.Object);
-        _uow.Setup(u => u.Repository<Workspace>()).Returns(_wsRepo.Object);
+        _uow.Setup(u => u.Repository<WorkspaceEntity>()).Returns(_wsRepo.Object);
         _uow.Setup(u => u.Repository<WorkspaceMember>()).Returns(_wsMemberRepo.Object);
-        _uow.Setup(u => u.Repository<Project>()).Returns(_projectRepo.Object);
+        _uow.Setup(u => u.Repository<ProjectEntity>()).Returns(_projectRepo.Object);
         _uow.Setup(u => u.Repository<ProjectMember>()).Returns(_pmRepo.Object);
         _uow.Setup(u => u.Repository<Board>()).Returns(_boardRepo.Object);
         _uow.Setup(u => u.Repository<TaskNest.Core.Entities.List>()).Returns(_listRepo.Object);

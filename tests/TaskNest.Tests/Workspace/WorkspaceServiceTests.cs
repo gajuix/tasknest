@@ -1,0 +1,274 @@
+using AutoMapper;
+using FluentAssertions;
+using Moq;
+using TaskNest.Application.Auth.Mappings;
+using TaskNest.Application.Authorization;
+using TaskNest.Application.DTOs.Workspace;
+using TaskNest.Application.Mappings;
+using TaskNest.Application.Workspace;
+using TaskNest.Core.Constants;
+using TaskNest.Core.Entities;
+using TaskNest.Core.Exceptions;
+using TaskNest.Core.Interfaces;
+using TaskNest.Tests.Helpers;
+using ProjectEntity = TaskNest.Core.Entities.Project;
+using UserEntity = TaskNest.Core.Entities.User;
+using WorkspaceEntity = TaskNest.Core.Entities.Workspace;
+
+namespace TaskNest.Tests.Workspace;
+
+public class WorkspaceServiceTests
+{
+    private readonly Mock<IUnitOfWork> _uow;
+    private readonly Mock<IWorkspaceAuthorizationService> _auth;
+    private readonly IMapper _mapper;
+    private readonly WorkspaceService _sut;
+
+    // Repository mock'ları
+    private readonly Mock<IUserRepository> _userRepo;
+    private readonly Mock<IWorkspaceRepository> _wsRepo;
+    private readonly Mock<IGenericRepository<WorkspaceEntity>> _wsGenericRepo;
+    private readonly Mock<IGenericRepository<WorkspaceMember>> _wsMemberRepo;
+    private readonly Mock<IGenericRepository<ProjectEntity>> _projectRepo;
+    private readonly Mock<IGenericRepository<Board>> _boardRepo;
+    private readonly Mock<IGenericRepository<TaskNest.Core.Entities.List>> _listRepo;
+    private readonly Mock<IGenericRepository<TaskItem>> _taskRepo;
+
+    public WorkspaceServiceTests()
+    {
+        _uow = new Mock<IUnitOfWork>();
+        _auth = new Mock<IWorkspaceAuthorizationService>();
+
+        _userRepo = new Mock<IUserRepository>();
+        _wsRepo = new Mock<IWorkspaceRepository>();
+        _wsGenericRepo = new Mock<IGenericRepository<WorkspaceEntity>>();
+        _wsMemberRepo = new Mock<IGenericRepository<WorkspaceMember>>();
+        _projectRepo = new Mock<IGenericRepository<ProjectEntity>>();
+        _boardRepo = new Mock<IGenericRepository<Board>>();
+        _listRepo = new Mock<IGenericRepository<TaskNest.Core.Entities.List>>();
+        _taskRepo = new Mock<IGenericRepository<TaskItem>>();
+
+        _uow.Setup(u => u.Users).Returns(_userRepo.Object);
+        _uow.Setup(u => u.Workspaces).Returns(_wsRepo.Object);
+        _uow.Setup(u => u.Repository<WorkspaceEntity>()).Returns(_wsGenericRepo.Object);
+        _uow.Setup(u => u.Repository<WorkspaceMember>()).Returns(_wsMemberRepo.Object);
+        _uow.Setup(u => u.Repository<ProjectEntity>()).Returns(_projectRepo.Object);
+        _uow.Setup(u => u.Repository<Board>()).Returns(_boardRepo.Object);
+        _uow.Setup(u => u.Repository<TaskNest.Core.Entities.List>()).Returns(_listRepo.Object);
+        _uow.Setup(u => u.Repository<TaskItem>()).Returns(_taskRepo.Object);
+
+        // Default AddAsync setups
+        _wsGenericRepo.Setup(r => r.AddAsync(It.IsAny<WorkspaceEntity>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((WorkspaceEntity e, CancellationToken _) => e);
+        _wsMemberRepo.Setup(r => r.AddAsync(It.IsAny<WorkspaceMember>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((WorkspaceMember e, CancellationToken _) => e);
+
+        var config = new MapperConfiguration(cfg =>
+        {
+            cfg.AddProfile<AuthMappingProfile>();
+            cfg.AddProfile<WorkspaceMappingProfile>();
+        });
+        _mapper = config.CreateMapper();
+
+        _sut = new WorkspaceService(_uow.Object, _auth.Object, _mapper);
+    }
+
+    // ─── Test 1: Create happy path ────────────────────────────────────────
+
+    [Fact]
+    public async Task CreateAsync_ValidData_ReturnsWorkspaceDto()
+    {
+        // Arrange
+        var (_, owner) = TestDataBuilder.BuildTenantWithOwner();
+        _userRepo.Setup(r => r.GetByIdAsync(owner.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(owner);
+        _uow.Setup(u => u.Repository<User>().FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<Func<User, bool>>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(owner);
+        _wsRepo.Setup(r => r.GetWithMembersAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((WorkspaceEntity?)null);
+
+        var dto = new CreateWorkspaceDto("Eng Team", null, "#7C3AED");
+
+        // Act
+        var result = await _sut.CreateAsync(owner.Id, dto);
+
+        // Assert
+        result.Name.Should().Be("Eng Team");
+        result.MyRole.Should().Be(MembershipRoles.Admin);
+        _wsGenericRepo.Verify(r => r.AddAsync(It.IsAny<WorkspaceEntity>(), It.IsAny<CancellationToken>()), Times.Once);
+        _wsMemberRepo.Verify(r => r.AddAsync(It.IsAny<WorkspaceMember>(), It.IsAny<CancellationToken>()), Times.Once);
+        _uow.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    // ─── Test 2: Create auto-adds creator as Admin ────────────────────────
+
+    [Fact]
+    public async Task CreateAsync_CreatorAutoAddedAsAdmin_MemberRoleIsAdmin()
+    {
+        // Arrange
+        var (_, owner) = TestDataBuilder.BuildTenantWithOwner();
+        _uow.Setup(u => u.Repository<User>().FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<Func<User, bool>>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(owner);
+        _wsRepo.Setup(r => r.GetWithMembersAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((WorkspaceEntity?)null);
+
+        WorkspaceMember? capturedMember = null;
+        _wsMemberRepo.Setup(r => r.AddAsync(It.IsAny<WorkspaceMember>(), It.IsAny<CancellationToken>()))
+            .Callback<WorkspaceMember, CancellationToken>((m, _) => capturedMember = m)
+            .ReturnsAsync((WorkspaceMember e, CancellationToken _) => e);
+
+        // Act
+        await _sut.CreateAsync(owner.Id, new CreateWorkspaceDto("X", null));
+
+        // Assert
+        capturedMember.Should().NotBeNull();
+        capturedMember!.Role.Should().Be(MembershipRoles.Admin);
+        capturedMember.UserId.Should().Be(owner.Id);
+    }
+
+    // ─── Test 3: Create — non-admin forbidden ─────────────────────────────
+
+    [Fact]
+    public async Task CreateAsync_NonAdmin_ThrowsForbiddenException()
+    {
+        // Arrange
+        var (tenant, member) = TestDataBuilder.BuildTenantWithOwner();
+        member.TenantRole = TenantRoles.Member;
+        _uow.Setup(u => u.Repository<User>().FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<Func<User, bool>>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(member);
+
+        // Act
+        var act = async () => await _sut.CreateAsync(member.Id, new CreateWorkspaceDto("X", null));
+
+        // Assert
+        await act.Should().ThrowAsync<ForbiddenException>()
+            .Where(e => e.ErrorCode == "INSUFFICIENT_PERMISSIONS");
+    }
+
+    // ─── Test 4: GetById — access check enforced ──────────────────────────
+
+    [Fact]
+    public async Task GetByIdAsync_EnsureAccessCalled()
+    {
+        // Arrange
+        var ws = TestDataBuilder.BuildWorkspace(Guid.NewGuid(), Guid.NewGuid());
+        _auth.Setup(a => a.EnsureCanAccessWorkspaceAsync(It.IsAny<Guid>(), ws.Id, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        _wsRepo.Setup(r => r.GetWithMembersAsync(ws.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ws);
+
+        // Act
+        await _sut.GetByIdAsync(Guid.NewGuid(), ws.Id);
+
+        // Assert
+        _auth.Verify(a => a.EnsureCanAccessWorkspaceAsync(It.IsAny<Guid>(), ws.Id, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    // ─── Test 5: Delete — has active projects without force → 422 ─────────
+
+    [Fact]
+    public async Task DeleteAsync_HasActiveProjects_WithoutForce_ThrowsBusinessRuleException()
+    {
+        // Arrange
+        var wsId = Guid.NewGuid();
+        _auth.Setup(a => a.EnsureCanManageWorkspaceAsync(It.IsAny<Guid>(), wsId, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        var ws = TestDataBuilder.BuildWorkspace(Guid.NewGuid(), Guid.NewGuid());
+        ws.Id = wsId;
+        _wsRepo.Setup(r => r.GetByIdAsync(wsId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ws);
+
+        _projectRepo.Setup(r => r.AnyAsync(It.IsAny<System.Linq.Expressions.Expression<Func<ProjectEntity, bool>>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        // Act
+        var act = async () => await _sut.DeleteAsync(Guid.NewGuid(), wsId, force: false);
+
+        // Assert
+        await act.Should().ThrowAsync<BusinessRuleException>()
+            .Where(e => e.ErrorCode == "WORKSPACE_HAS_ACTIVE_PROJECTS");
+    }
+
+    // ─── Test 6: Delete — force=true cascades ─────────────────────────────
+
+    [Fact]
+    public async Task DeleteAsync_ForceTrue_CascadesAndDeletes()
+    {
+        // Arrange
+        var wsId = Guid.NewGuid();
+        _auth.Setup(a => a.EnsureCanManageWorkspaceAsync(It.IsAny<Guid>(), wsId, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        var ws = TestDataBuilder.BuildWorkspace(Guid.NewGuid(), Guid.NewGuid());
+        ws.Id = wsId;
+        _wsRepo.Setup(r => r.GetByIdAsync(wsId, It.IsAny<CancellationToken>())).ReturnsAsync(ws);
+
+        _projectRepo.Setup(r => r.AnyAsync(It.IsAny<System.Linq.Expressions.Expression<Func<ProjectEntity, bool>>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _projectRepo.Setup(r => r.FindAsync(It.IsAny<System.Linq.Expressions.Expression<Func<ProjectEntity, bool>>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<ProjectEntity>());
+        _wsGenericRepo.Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ws);
+
+        // Act
+        await _sut.DeleteAsync(Guid.NewGuid(), wsId, force: true);
+
+        // Assert
+        _wsGenericRepo.Verify(r => r.Remove(It.IsAny<WorkspaceEntity>()), Times.Once);
+        _uow.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    // ─── Test 7: AddMember — already member → 409 ─────────────────────────
+
+    [Fact]
+    public async Task AddMemberAsync_AlreadyMember_ThrowsConflictException()
+    {
+        // Arrange
+        var wsId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        _auth.Setup(a => a.EnsureCanManageWorkspaceAsync(It.IsAny<Guid>(), wsId, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        _userRepo.Setup(r => r.GetByIdAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(TestDataBuilder.BuildUser(Guid.NewGuid(), "user@test.com"));
+
+        var existingMembership = new WorkspaceMember { WorkspaceId = wsId, UserId = userId };
+        _wsRepo.Setup(r => r.GetMembershipAsync(wsId, userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existingMembership);
+
+        // Act
+        var act = async () => await _sut.AddMemberAsync(Guid.NewGuid(), wsId,
+            new AddWorkspaceMemberDto(userId, MembershipRoles.Member));
+
+        // Assert
+        await act.Should().ThrowAsync<ConflictException>()
+            .Where(e => e.ErrorCode == "ALREADY_MEMBER");
+    }
+
+    // ─── Test 8: RemoveMember — last admin → 422 ──────────────────────────
+
+    [Fact]
+    public async Task RemoveMemberAsync_LastAdmin_ThrowsBusinessRuleException()
+    {
+        // Arrange
+        var wsId = Guid.NewGuid();
+        var adminId = Guid.NewGuid();
+        _auth.Setup(a => a.EnsureCanManageWorkspaceAsync(It.IsAny<Guid>(), wsId, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        var membership = new WorkspaceMember { WorkspaceId = wsId, UserId = adminId, Role = MembershipRoles.Admin };
+        _wsRepo.Setup(r => r.GetMembershipAsync(wsId, adminId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(membership);
+
+        _wsRepo.Setup(r => r.GetAdminCountAsync(wsId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1); // Son admin
+
+        // Act
+        var act = async () => await _sut.RemoveMemberAsync(Guid.NewGuid(), wsId, adminId);
+
+        // Assert
+        await act.Should().ThrowAsync<BusinessRuleException>()
+            .Where(e => e.ErrorCode == "CANNOT_REMOVE_LAST_ADMIN");
+    }
+}

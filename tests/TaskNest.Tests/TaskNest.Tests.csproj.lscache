@@ -59,11 +59,18 @@ Auth/
  AuthServiceTests.cs
 Helpers/
  CustomWebApplicationFactory.cs
+ IntegrationTestCollection.cs
  TestDataBuilder.cs
 obj/Debug/net8.0/
  .NETCoreApp,Version=v8.0.AssemblyAttributes.cs
  TaskNest.Tests.AssemblyInfo.cs
  TaskNest.Tests.GlobalUsings.g.cs
+Project/
+ ProjectControllerTests.cs
+ ProjectServiceTests.cs
+Workspace/
+ WorkspaceControllerTests.cs
+ WorkspaceServiceTests.cs
 
 [metadataReferences]
 ../../src/

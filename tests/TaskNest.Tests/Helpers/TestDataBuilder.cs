@@ -1,6 +1,8 @@
 using TaskNest.Core.Constants;
 using TaskNest.Core.Entities;
 using TaskNest.Core.Enums;
+using ProjectEntity = TaskNest.Core.Entities.Project;
+using WorkspaceEntity = TaskNest.Core.Entities.Workspace;
 
 namespace TaskNest.Tests.Helpers;
 
@@ -44,7 +46,7 @@ public static class TestDataBuilder
         return (tenant, owner);
     }
 
-    public static Workspace BuildWorkspace(Guid tenantId, Guid createdByUserId) =>
+    public static WorkspaceEntity BuildWorkspace(Guid tenantId, Guid createdByUserId) =>
         new()
         {
             Id = Guid.NewGuid(),
@@ -53,7 +55,7 @@ public static class TestDataBuilder
             CreatedByUserId = createdByUserId,
         };
 
-    public static Project BuildProject(Guid tenantId, Guid workspaceId, Guid createdByUserId) =>
+    public static ProjectEntity BuildProject(Guid tenantId, Guid workspaceId, Guid createdByUserId) =>
         new()
         {
             Id = Guid.NewGuid(),
