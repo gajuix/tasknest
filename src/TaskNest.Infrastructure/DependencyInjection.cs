@@ -26,6 +26,7 @@ public static class DependencyInjection
         // Repositories — scoped
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IWorkspaceRepository, WorkspaceRepository>();
         services.AddScoped<ITaskRepository, TaskRepository>();
         services.AddScoped<IBoardRepository, BoardRepository>();
         services.AddScoped<IProjectRepository, ProjectRepository>();

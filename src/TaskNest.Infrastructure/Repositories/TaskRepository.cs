@@ -43,4 +43,11 @@ public class TaskRepository : GenericRepository<TaskItem>, ITaskRepository
             tasks[i].Position = (i + 1) * 100m;
         }
     }
+
+    public async Task<(int Total, int Completed)> GetCountsByProjectAsync(Guid projectId, CancellationToken ct = default)
+    {
+        var total = await _context.TaskItems.CountAsync(t => t.ProjectId == projectId, ct);
+        var completed = await _context.TaskItems.CountAsync(t => t.ProjectId == projectId && t.IsCompleted, ct);
+        return (total, completed);
+    }
 }

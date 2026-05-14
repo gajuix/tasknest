@@ -15,6 +15,7 @@ public class UnitOfWork : IUnitOfWork
     private IDbContextTransaction? _transaction;
 
     private IUserRepository? _users;
+    private IWorkspaceRepository? _workspaces;
     private ITaskRepository? _tasks;
     private IBoardRepository? _boards;
     private IProjectRepository? _projects;
@@ -27,6 +28,7 @@ public class UnitOfWork : IUnitOfWork
     }
 
     public IUserRepository Users => _users ??= new UserRepository(_context);
+    public IWorkspaceRepository Workspaces => _workspaces ??= new WorkspaceRepository(_context);
     public ITaskRepository Tasks => _tasks ??= new TaskRepository(_context);
     public IBoardRepository Boards => _boards ??= new BoardRepository(_context);
     public IProjectRepository Projects => _projects ??= new ProjectRepository(_context);
