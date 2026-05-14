@@ -1,6 +1,7 @@
 using System.Reflection;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using TaskNest.Application.Auth;
 
 namespace TaskNest.Application;
 
@@ -14,6 +15,9 @@ public static class DependencyInjection
 
         // FluentValidation — tüm validator'ları otomatik kayıt eder
         services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
+
+        // Auth servisi
+        services.AddScoped<IAuthService, AuthService>();
 
         return services;
     }
