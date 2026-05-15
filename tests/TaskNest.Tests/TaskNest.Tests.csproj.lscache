@@ -57,10 +57,20 @@ TemporaryDependencyNodeTargetIdentifier=net8.0
 Auth/
  AuthControllerTests.cs
  AuthServiceTests.cs
+Board/
+ BoardControllerTests.cs
+ BoardServiceTests.cs
+ PositionCalculatorTests.cs
 Helpers/
  CustomWebApplicationFactory.cs
  IntegrationTestCollection.cs
  TestDataBuilder.cs
+Label/
+ LabelControllerTests.cs
+ LabelServiceTests.cs
+List/
+ ListControllerTests.cs
+ ListServiceTests.cs
 obj/Debug/net8.0/
  .NETCoreApp,Version=v8.0.AssemblyAttributes.cs
  TaskNest.Tests.AssemblyInfo.cs

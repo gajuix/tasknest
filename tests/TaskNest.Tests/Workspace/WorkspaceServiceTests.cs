@@ -11,6 +11,7 @@ using TaskNest.Core.Entities;
 using TaskNest.Core.Exceptions;
 using TaskNest.Core.Interfaces;
 using TaskNest.Tests.Helpers;
+using BoardEntity = TaskNest.Core.Entities.Board;
 using ProjectEntity = TaskNest.Core.Entities.Project;
 using UserEntity = TaskNest.Core.Entities.User;
 using WorkspaceEntity = TaskNest.Core.Entities.Workspace;
@@ -30,7 +31,7 @@ public class WorkspaceServiceTests
     private readonly Mock<IGenericRepository<WorkspaceEntity>> _wsGenericRepo;
     private readonly Mock<IGenericRepository<WorkspaceMember>> _wsMemberRepo;
     private readonly Mock<IGenericRepository<ProjectEntity>> _projectRepo;
-    private readonly Mock<IGenericRepository<Board>> _boardRepo;
+    private readonly Mock<IGenericRepository<BoardEntity>> _boardRepo;
     private readonly Mock<IGenericRepository<TaskNest.Core.Entities.List>> _listRepo;
     private readonly Mock<IGenericRepository<TaskItem>> _taskRepo;
 
@@ -44,7 +45,7 @@ public class WorkspaceServiceTests
         _wsGenericRepo = new Mock<IGenericRepository<WorkspaceEntity>>();
         _wsMemberRepo = new Mock<IGenericRepository<WorkspaceMember>>();
         _projectRepo = new Mock<IGenericRepository<ProjectEntity>>();
-        _boardRepo = new Mock<IGenericRepository<Board>>();
+        _boardRepo = new Mock<IGenericRepository<BoardEntity>>();
         _listRepo = new Mock<IGenericRepository<TaskNest.Core.Entities.List>>();
         _taskRepo = new Mock<IGenericRepository<TaskItem>>();
 
@@ -53,7 +54,7 @@ public class WorkspaceServiceTests
         _uow.Setup(u => u.Repository<WorkspaceEntity>()).Returns(_wsGenericRepo.Object);
         _uow.Setup(u => u.Repository<WorkspaceMember>()).Returns(_wsMemberRepo.Object);
         _uow.Setup(u => u.Repository<ProjectEntity>()).Returns(_projectRepo.Object);
-        _uow.Setup(u => u.Repository<Board>()).Returns(_boardRepo.Object);
+        _uow.Setup(u => u.Repository<BoardEntity>()).Returns(_boardRepo.Object);
         _uow.Setup(u => u.Repository<TaskNest.Core.Entities.List>()).Returns(_listRepo.Object);
         _uow.Setup(u => u.Repository<TaskItem>()).Returns(_taskRepo.Object);
 

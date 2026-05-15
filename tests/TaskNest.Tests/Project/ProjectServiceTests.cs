@@ -11,6 +11,7 @@ using TaskNest.Core.Entities;
 using TaskNest.Core.Exceptions;
 using TaskNest.Core.Interfaces;
 using TaskNest.Tests.Helpers;
+using BoardEntity = TaskNest.Core.Entities.Board;
 using ProjectEntity = TaskNest.Core.Entities.Project;
 using UserEntity = TaskNest.Core.Entities.User;
 using WorkspaceEntity = TaskNest.Core.Entities.Workspace;
@@ -31,7 +32,7 @@ public class ProjectServiceTests
     private readonly Mock<IGenericRepository<ProjectEntity>> _projectGenericRepo;
     private readonly Mock<IGenericRepository<ProjectMember>> _pmRepo;
     private readonly Mock<IGenericRepository<WorkspaceEntity>> _wsGenericRepo;
-    private readonly Mock<IGenericRepository<Board>> _boardRepo;
+    private readonly Mock<IGenericRepository<BoardEntity>> _boardRepo;
     private readonly Mock<IGenericRepository<TaskNest.Core.Entities.List>> _listRepo;
     private readonly Mock<IGenericRepository<TaskItem>> _taskItemRepo;
 
@@ -47,7 +48,7 @@ public class ProjectServiceTests
         _projectGenericRepo = new Mock<IGenericRepository<ProjectEntity>>();
         _pmRepo = new Mock<IGenericRepository<ProjectMember>>();
         _wsGenericRepo = new Mock<IGenericRepository<WorkspaceEntity>>();
-        _boardRepo = new Mock<IGenericRepository<Board>>();
+        _boardRepo = new Mock<IGenericRepository<BoardEntity>>();
         _listRepo = new Mock<IGenericRepository<TaskNest.Core.Entities.List>>();
         _taskItemRepo = new Mock<IGenericRepository<TaskItem>>();
 
@@ -58,7 +59,7 @@ public class ProjectServiceTests
         _uow.Setup(u => u.Repository<ProjectEntity>()).Returns(_projectGenericRepo.Object);
         _uow.Setup(u => u.Repository<ProjectMember>()).Returns(_pmRepo.Object);
         _uow.Setup(u => u.Repository<WorkspaceEntity>()).Returns(_wsGenericRepo.Object);
-        _uow.Setup(u => u.Repository<Board>()).Returns(_boardRepo.Object);
+        _uow.Setup(u => u.Repository<BoardEntity>()).Returns(_boardRepo.Object);
         _uow.Setup(u => u.Repository<TaskNest.Core.Entities.List>()).Returns(_listRepo.Object);
         _uow.Setup(u => u.Repository<TaskItem>()).Returns(_taskItemRepo.Object);
 
@@ -222,8 +223,8 @@ public class ProjectServiceTests
             .Returns(Task.CompletedTask);
         _projectRepo.Setup(r => r.GetByIdAsync(project.Id, It.IsAny<CancellationToken>())).ReturnsAsync(project);
         _projectRepo.Setup(r => r.HasOpenTasksAsync(project.Id, It.IsAny<CancellationToken>())).ReturnsAsync(true);
-        _boardRepo.Setup(r => r.FindAsync(It.IsAny<System.Linq.Expressions.Expression<Func<Board, bool>>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new List<Board>());
+        _boardRepo.Setup(r => r.FindAsync(It.IsAny<System.Linq.Expressions.Expression<Func<BoardEntity, bool>>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<BoardEntity>());
 
         // Act
         await _sut.DeleteAsync(Guid.NewGuid(), project.Id, force: true);

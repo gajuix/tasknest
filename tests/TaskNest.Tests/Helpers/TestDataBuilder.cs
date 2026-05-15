@@ -1,6 +1,8 @@
 using TaskNest.Core.Constants;
 using TaskNest.Core.Entities;
 using TaskNest.Core.Enums;
+using BoardEntity = TaskNest.Core.Entities.Board;
+using ListEntity = TaskNest.Core.Entities.List;
 using ProjectEntity = TaskNest.Core.Entities.Project;
 using WorkspaceEntity = TaskNest.Core.Entities.Workspace;
 
@@ -65,7 +67,7 @@ public static class TestDataBuilder
             CreatedByUserId = createdByUserId,
         };
 
-    public static Board BuildBoard(Guid tenantId, Guid projectId, Guid createdByUserId) =>
+    public static BoardEntity BuildBoard(Guid tenantId, Guid projectId, Guid createdByUserId) =>
         new()
         {
             Id = Guid.NewGuid(),
@@ -76,7 +78,7 @@ public static class TestDataBuilder
             CreatedByUserId = createdByUserId,
         };
 
-    public static TaskNest.Core.Entities.List BuildList(Guid tenantId, Guid boardId, decimal position = 100m) =>
+    public static ListEntity BuildList(Guid tenantId, Guid boardId, decimal position = 100m) =>
         new()
         {
             Id = Guid.NewGuid(),
