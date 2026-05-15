@@ -12,7 +12,9 @@ public interface IUnitOfWork : IDisposable
     IWorkspaceRepository Workspaces { get; }
     ITaskRepository Tasks { get; }
     IBoardRepository Boards { get; }
+    IListRepository Lists { get; }
     IProjectRepository Projects { get; }
+    ILabelRepository Labels { get; }
     ITenantRepository Tenants { get; }
     INotificationRepository Notifications { get; }
 

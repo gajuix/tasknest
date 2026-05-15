@@ -18,7 +18,9 @@ public class UnitOfWork : IUnitOfWork
     private IWorkspaceRepository? _workspaces;
     private ITaskRepository? _tasks;
     private IBoardRepository? _boards;
+    private IListRepository? _lists;
     private IProjectRepository? _projects;
+    private ILabelRepository? _labels;
     private ITenantRepository? _tenants;
     private INotificationRepository? _notifications;
 
@@ -31,7 +33,9 @@ public class UnitOfWork : IUnitOfWork
     public IWorkspaceRepository Workspaces => _workspaces ??= new WorkspaceRepository(_context);
     public ITaskRepository Tasks => _tasks ??= new TaskRepository(_context);
     public IBoardRepository Boards => _boards ??= new BoardRepository(_context);
+    public IListRepository Lists => _lists ??= new ListRepository(_context);
     public IProjectRepository Projects => _projects ??= new ProjectRepository(_context);
+    public ILabelRepository Labels => _labels ??= new LabelRepository(_context);
     public ITenantRepository Tenants => _tenants ??= new TenantRepository(_context);
     public INotificationRepository Notifications => _notifications ??= new NotificationRepository(_context);
 

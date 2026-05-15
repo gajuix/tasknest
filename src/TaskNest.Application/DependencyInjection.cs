@@ -3,6 +3,9 @@ using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using TaskNest.Application.Auth;
 using TaskNest.Application.Authorization;
+using TaskNest.Application.Boards;
+using TaskNest.Application.Labels;
+using TaskNest.Application.Lists;
 using TaskNest.Application.Project;
 using TaskNest.Application.Workspace;
 
@@ -28,6 +31,11 @@ public static class DependencyInjection
         // Phase 2 servisleri
         services.AddScoped<IWorkspaceService, WorkspaceService>();
         services.AddScoped<IProjectService, ProjectService>();
+
+        // Phase 2 (DUR 5) servisleri
+        services.AddScoped<IBoardService, BoardService>();
+        services.AddScoped<IListService, ListService>();
+        services.AddScoped<ILabelService, LabelService>();
 
         return services;
     }
