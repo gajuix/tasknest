@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<ILabelRepository, LabelRepository>();
         services.AddScoped<ITenantRepository, TenantRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<IInvitationRepository, InvitationRepository>();
 
         // Unit of Work — scoped
         services.AddScoped<IUnitOfWork, UnitOfWork>();

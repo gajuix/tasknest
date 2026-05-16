@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using FluentAssertions;
 using Moq;
 using TaskNest.Application.Auth.Mappings;
@@ -25,7 +25,7 @@ public class WorkspaceServiceTests
     private readonly IMapper _mapper;
     private readonly WorkspaceService _sut;
 
-    // Repository mock'ları
+    // Repository mock'larÄ±
     private readonly Mock<IUserRepository> _userRepo;
     private readonly Mock<IWorkspaceRepository> _wsRepo;
     private readonly Mock<IGenericRepository<WorkspaceEntity>> _wsGenericRepo;
@@ -74,7 +74,7 @@ public class WorkspaceServiceTests
         _sut = new WorkspaceService(_uow.Object, _auth.Object, _mapper);
     }
 
-    // ─── Test 1: Create happy path ────────────────────────────────────────
+    // â”€â”€â”€ Test 1: Create happy path â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     [Fact]
     public async Task CreateAsync_ValidData_ReturnsWorkspaceDto()
@@ -83,7 +83,7 @@ public class WorkspaceServiceTests
         var (_, owner) = TestDataBuilder.BuildTenantWithOwner();
         _userRepo.Setup(r => r.GetByIdAsync(owner.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(owner);
-        _uow.Setup(u => u.Repository<User>().FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<Func<User, bool>>>(), It.IsAny<CancellationToken>()))
+        _uow.Setup(u => u.Repository<UserEntity>().FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<Func<UserEntity, bool>>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(owner);
         _wsRepo.Setup(r => r.GetWithMembersAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((WorkspaceEntity?)null);
@@ -101,14 +101,14 @@ public class WorkspaceServiceTests
         _uow.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    // ─── Test 2: Create auto-adds creator as Admin ────────────────────────
+    // â”€â”€â”€ Test 2: Create auto-adds creator as Admin â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     [Fact]
     public async Task CreateAsync_CreatorAutoAddedAsAdmin_MemberRoleIsAdmin()
     {
         // Arrange
         var (_, owner) = TestDataBuilder.BuildTenantWithOwner();
-        _uow.Setup(u => u.Repository<User>().FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<Func<User, bool>>>(), It.IsAny<CancellationToken>()))
+        _uow.Setup(u => u.Repository<UserEntity>().FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<Func<UserEntity, bool>>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(owner);
         _wsRepo.Setup(r => r.GetWithMembersAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((WorkspaceEntity?)null);
@@ -127,7 +127,7 @@ public class WorkspaceServiceTests
         capturedMember.UserId.Should().Be(owner.Id);
     }
 
-    // ─── Test 3: Create — non-admin forbidden ─────────────────────────────
+    // â”€â”€â”€ Test 3: Create â€” non-admin forbidden â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     [Fact]
     public async Task CreateAsync_NonAdmin_ThrowsForbiddenException()
@@ -135,7 +135,7 @@ public class WorkspaceServiceTests
         // Arrange
         var (tenant, member) = TestDataBuilder.BuildTenantWithOwner();
         member.TenantRole = TenantRoles.Member;
-        _uow.Setup(u => u.Repository<User>().FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<Func<User, bool>>>(), It.IsAny<CancellationToken>()))
+        _uow.Setup(u => u.Repository<UserEntity>().FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<Func<UserEntity, bool>>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(member);
 
         // Act
@@ -146,7 +146,7 @@ public class WorkspaceServiceTests
             .Where(e => e.ErrorCode == "INSUFFICIENT_PERMISSIONS");
     }
 
-    // ─── Test 4: GetById — access check enforced ──────────────────────────
+    // â”€â”€â”€ Test 4: GetById â€” access check enforced â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     [Fact]
     public async Task GetByIdAsync_EnsureAccessCalled()
@@ -165,7 +165,7 @@ public class WorkspaceServiceTests
         _auth.Verify(a => a.EnsureCanAccessWorkspaceAsync(It.IsAny<Guid>(), ws.Id, It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    // ─── Test 5: Delete — has active projects without force → 422 ─────────
+    // â”€â”€â”€ Test 5: Delete â€” has active projects without force â†’ 422 â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     [Fact]
     public async Task DeleteAsync_HasActiveProjects_WithoutForce_ThrowsBusinessRuleException()
@@ -191,7 +191,7 @@ public class WorkspaceServiceTests
             .Where(e => e.ErrorCode == "WORKSPACE_HAS_ACTIVE_PROJECTS");
     }
 
-    // ─── Test 6: Delete — force=true cascades ─────────────────────────────
+    // â”€â”€â”€ Test 6: Delete â€” force=true cascades â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     [Fact]
     public async Task DeleteAsync_ForceTrue_CascadesAndDeletes()
@@ -220,7 +220,7 @@ public class WorkspaceServiceTests
         _uow.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    // ─── Test 7: AddMember — already member → 409 ─────────────────────────
+    // â”€â”€â”€ Test 7: AddMember â€” already member â†’ 409 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     [Fact]
     public async Task AddMemberAsync_AlreadyMember_ThrowsConflictException()
@@ -247,7 +247,7 @@ public class WorkspaceServiceTests
             .Where(e => e.ErrorCode == "ALREADY_MEMBER");
     }
 
-    // ─── Test 8: RemoveMember — last admin → 422 ──────────────────────────
+    // â”€â”€â”€ Test 8: RemoveMember â€” last admin â†’ 422 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     [Fact]
     public async Task RemoveMemberAsync_LastAdmin_ThrowsBusinessRuleException()
@@ -273,3 +273,4 @@ public class WorkspaceServiceTests
             .Where(e => e.ErrorCode == "CANNOT_REMOVE_LAST_ADMIN");
     }
 }
+

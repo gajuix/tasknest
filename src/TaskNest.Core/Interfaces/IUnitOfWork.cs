@@ -17,6 +17,7 @@ public interface IUnitOfWork : IDisposable
     ILabelRepository Labels { get; }
     ITenantRepository Tenants { get; }
     INotificationRepository Notifications { get; }
+    IInvitationRepository Invitations { get; }
 
     /// <summary>Belirli entity türü için generic repository döner.</summary>
     IGenericRepository<T> Repository<T>() where T : BaseEntity;

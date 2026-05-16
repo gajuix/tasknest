@@ -7,6 +7,7 @@ using TaskNest.Application.Boards;
 using TaskNest.Application.Labels;
 using TaskNest.Application.Lists;
 using TaskNest.Application.Project;
+using TaskNest.Application.Users;
 using TaskNest.Application.Workspace;
 
 namespace TaskNest.Application;
@@ -36,6 +37,9 @@ public static class DependencyInjection
         services.AddScoped<IBoardService, BoardService>();
         services.AddScoped<IListService, ListService>();
         services.AddScoped<ILabelService, LabelService>();
+
+        // Phase 2 (DUR 6) servisleri
+        services.AddScoped<IUserService, UserService>();
 
         return services;
     }

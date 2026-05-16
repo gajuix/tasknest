@@ -4,6 +4,7 @@ using TaskNest.Core.Enums;
 using BoardEntity = TaskNest.Core.Entities.Board;
 using ListEntity = TaskNest.Core.Entities.List;
 using ProjectEntity = TaskNest.Core.Entities.Project;
+using UserEntity = TaskNest.Core.Entities.User;
 using WorkspaceEntity = TaskNest.Core.Entities.Workspace;
 
 namespace TaskNest.Tests.Helpers;
@@ -21,7 +22,7 @@ public static class TestDataBuilder
             IsActive = true,
         };
 
-    public static User BuildUser(
+    public static UserEntity BuildUser(
         Guid tenantId,
         string email = "test@example.com",
         string role = TenantRoles.Owner,
@@ -38,7 +39,7 @@ public static class TestDataBuilder
             IsActive = true,
         };
 
-    public static (Tenant Tenant, User Owner) BuildTenantWithOwner(
+    public static (Tenant Tenant, UserEntity Owner) BuildTenantWithOwner(
         string slug = "test-tenant",
         string email = "owner@example.com")
     {

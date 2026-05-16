@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using FluentAssertions;
 using Moq;
 using TaskNest.Application.Auth.Mappings;
@@ -79,7 +79,7 @@ public class ProjectServiceTests
         _sut = new ProjectService(_uow.Object, _auth.Object, _mapper);
     }
 
-    // ─── Test 1: Create happy path ────────────────────────────────────────
+    // â”€â”€â”€ Test 1: Create happy path â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     [Fact]
     public async Task CreateAsync_ValidData_ReturnsProjectDto()
@@ -92,7 +92,7 @@ public class ProjectServiceTests
             .Returns(Task.CompletedTask);
         _wsGenericRepo.Setup(r => r.GetByIdAsync(ws.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ws);
-        _uow.Setup(u => u.Repository<User>().FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<Func<User, bool>>>(), It.IsAny<CancellationToken>()))
+        _uow.Setup(u => u.Repository<UserEntity>().FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<Func<UserEntity, bool>>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(owner);
         _projectRepo.Setup(r => r.GetMembershipAsync(It.IsAny<Guid>(), owner.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ProjectMember { Role = MembershipRoles.Admin });
@@ -108,7 +108,7 @@ public class ProjectServiceTests
         result.TaskCount.Should().Be(0);
     }
 
-    // ─── Test 2: Create auto-adds creator as Admin ────────────────────────
+    // â”€â”€â”€ Test 2: Create auto-adds creator as Admin â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     [Fact]
     public async Task CreateAsync_CreatorAutoAddedAsAdmin()
@@ -120,7 +120,7 @@ public class ProjectServiceTests
         _auth.Setup(a => a.EnsureCanAccessWorkspaceAsync(owner.Id, ws.Id, It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
         _wsGenericRepo.Setup(r => r.GetByIdAsync(ws.Id, It.IsAny<CancellationToken>())).ReturnsAsync(ws);
-        _uow.Setup(u => u.Repository<User>().FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<Func<User, bool>>>(), It.IsAny<CancellationToken>()))
+        _uow.Setup(u => u.Repository<UserEntity>().FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<Func<UserEntity, bool>>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(owner);
         _projectRepo.Setup(r => r.GetMembershipAsync(It.IsAny<Guid>(), owner.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ProjectMember { Role = MembershipRoles.Admin });
@@ -139,7 +139,7 @@ public class ProjectServiceTests
         captured.UserId.Should().Be(owner.Id);
     }
 
-    // ─── Test 3: GetById access check ─────────────────────────────────────
+    // â”€â”€â”€ Test 3: GetById access check â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     [Fact]
     public async Task GetByIdAsync_EnsureAccessCalled()
@@ -158,7 +158,7 @@ public class ProjectServiceTests
         _auth.Verify(a => a.EnsureCanAccessProjectAsync(It.IsAny<Guid>(), project.Id, It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    // ─── Test 4: Update status transition ─────────────────────────────────
+    // â”€â”€â”€ Test 4: Update status transition â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     [Fact]
     public async Task UpdateAsync_StatusChange_Succeeds()
@@ -176,7 +176,7 @@ public class ProjectServiceTests
         _wsGenericRepo.Setup(r => r.GetByIdAsync(project.WorkspaceId, It.IsAny<CancellationToken>())).ReturnsAsync(ws);
         _taskRepo.Setup(r => r.GetCountsByProjectAsync(project.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync((5, 3));
-        _uow.Setup(u => u.Repository<User>().FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<Func<User, bool>>>(), It.IsAny<CancellationToken>()))
+        _uow.Setup(u => u.Repository<UserEntity>().FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<Func<UserEntity, bool>>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(owner);
         _projectRepo.Setup(r => r.GetMembershipAsync(project.Id, owner.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ProjectMember { Role = MembershipRoles.Admin });
@@ -192,7 +192,7 @@ public class ProjectServiceTests
         result.CompletedTaskCount.Should().Be(3);
     }
 
-    // ─── Test 5: Delete — has open tasks without force → 422 ──────────────
+    // â”€â”€â”€ Test 5: Delete â€” has open tasks without force â†’ 422 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     [Fact]
     public async Task DeleteAsync_HasOpenTasks_WithoutForce_ThrowsBusinessRuleException()
@@ -212,7 +212,7 @@ public class ProjectServiceTests
             .Where(e => e.ErrorCode == "PROJECT_HAS_OPEN_TASKS");
     }
 
-    // ─── Test 6: Delete — force=true cascades ─────────────────────────────
+    // â”€â”€â”€ Test 6: Delete â€” force=true cascades â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     [Fact]
     public async Task DeleteAsync_ForceTrue_CascadesAndDeletes()
@@ -234,7 +234,7 @@ public class ProjectServiceTests
         _uow.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    // ─── Test 7: AddMember — already member → 409 ─────────────────────────
+    // â”€â”€â”€ Test 7: AddMember â€” already member â†’ 409 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     [Fact]
     public async Task AddMemberAsync_AlreadyMember_ThrowsConflictException()
@@ -258,7 +258,7 @@ public class ProjectServiceTests
             .Where(e => e.ErrorCode == "ALREADY_MEMBER");
     }
 
-    // ─── Test 8: RemoveMember — user has open tasks → 422 ─────────────────
+    // â”€â”€â”€ Test 8: RemoveMember â€” user has open tasks â†’ 422 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     [Fact]
     public async Task RemoveMemberAsync_UserHasOpenTasks_ThrowsBusinessRuleException()
@@ -274,7 +274,7 @@ public class ProjectServiceTests
             .ReturnsAsync(membership);
 
         _taskItemRepo.Setup(r => r.AnyAsync(It.IsAny<System.Linq.Expressions.Expression<Func<TaskItem, bool>>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true); // Açık görevleri var
+            .ReturnsAsync(true); // AÃ§Ä±k gÃ¶revleri var
 
         // Act
         var act = async () => await _sut.RemoveMemberAsync(Guid.NewGuid(), projectId, targetUserId);
@@ -284,3 +284,4 @@ public class ProjectServiceTests
             .Where(e => e.ErrorCode == "USER_HAS_OPEN_TASKS");
     }
 }
+

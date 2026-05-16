@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using AutoMapper;
 using TaskNest.Application.Auth.DTOs;
+using TaskNest.Application.DTOs.User;
 using TaskNest.Core.Constants;
 using TaskNest.Core.Entities;
 using TaskNest.Core.Exceptions;
@@ -388,6 +389,108 @@ public class AuthService : IAuthService
         await _uow.Repository<RefreshToken>().AddAsync(refreshTokenEntity, ct);
 
         return (accessToken, rawRefreshToken);
+    }
+
+    // ─── Davet oluşturma / resend / iptal ─────────────────────────────────
+
+    /// <summary>
+    /// Yeni davet token'ı oluşturur.
+    /// Raw token response'a konur (MVP dev mode). Phase 3'te email ile gönderilir.
+    /// </summary>
+    public async Task<InvitationCreatedDto> CreateInvitationAsync(
+        InviteUserDto dto, Guid invitedByUserId, CancellationToken ct = default)
+    {
+        // Email globally unique mi?
+        var existingUser = await _uow.Users.GetByEmailAsync(dto.Email, ct);
+        if (existingUser is not null)
+            throw new ConflictException("USER_ALREADY_EXISTS",
+                $"'{dto.Email}' e-posta adresi zaten kayıtlı.");
+
+        var invitedBy = await _uow.Repository<UserEntity>()
+            .FirstOrDefaultAsync(u => u.Id == invitedByUserId, ct)
+            ?? throw new EntityNotFoundException("User", invitedByUserId);
+
+        // Aynı tenant + email için aktif davet var mı?
+        var existing = await _uow.Invitations
+            .GetActiveByEmailAndTenantAsync(dto.Email, invitedBy.TenantId, ct);
+        if (existing is not null)
+            throw new ConflictException("ACTIVE_INVITATION_EXISTS",
+                "Bu e-posta için zaten aktif bir davet mevcut.");
+
+        var rawToken = _jwt.GenerateRefreshToken();
+        var tokenHash = HashToken(rawToken);
+
+        var invitation = new InvitationToken
+        {
+            TenantId = invitedBy.TenantId,
+            InvitedByUserId = invitedByUserId,
+            TokenHash = tokenHash,
+            Email = dto.Email.ToLower().Trim(),
+            FirstName = dto.FirstName.Trim(),
+            LastName = dto.LastName.Trim(),
+            TenantRole = dto.TenantRole,
+            ExpiresAt = DateTime.UtcNow.AddDays(7),
+        };
+        await _uow.Repository<InvitationToken>().AddAsync(invitation, ct);
+        await _uow.SaveChangesAsync(ct);
+
+        // TODO Phase 3: email gönder (invitation link ile)
+        return new InvitationCreatedDto(invitation.Id, dto.Email, invitation.ExpiresAt, rawToken);
+    }
+
+    /// <summary>
+    /// Eski daveti iptal edip yeni token üretir.
+    /// Raw token response'a konur (MVP dev mode).
+    /// </summary>
+    public async Task<InvitationCreatedDto> ResendInvitationAsync(
+        Guid invitationId, CancellationToken ct = default)
+    {
+        var old = await _uow.Repository<InvitationToken>()
+            .FirstOrDefaultAsync(i => i.Id == invitationId, ct)
+            ?? throw new EntityNotFoundException("Invitation", invitationId);
+
+        if (old.IsUsed)
+            throw new BusinessRuleException("INVITATION_USED",
+                "Bu davet zaten kullanılmış, yeniden gönderilemez.");
+
+        // Eski token'ı geçersiz kıl
+        old.IsUsed = true;
+        old.UsedAt = DateTime.UtcNow;
+        _uow.Repository<InvitationToken>().Update(old);
+
+        // Yeni token
+        var rawToken = _jwt.GenerateRefreshToken();
+        var newInvitation = new InvitationToken
+        {
+            TenantId = old.TenantId,
+            InvitedByUserId = old.InvitedByUserId,
+            TokenHash = HashToken(rawToken),
+            Email = old.Email,
+            FirstName = old.FirstName,
+            LastName = old.LastName,
+            TenantRole = old.TenantRole,
+            ExpiresAt = DateTime.UtcNow.AddDays(7),
+        };
+        await _uow.Repository<InvitationToken>().AddAsync(newInvitation, ct);
+        await _uow.SaveChangesAsync(ct);
+
+        // TODO Phase 3: email gönder
+        return new InvitationCreatedDto(newInvitation.Id, newInvitation.Email, newInvitation.ExpiresAt, rawToken);
+    }
+
+    /// <summary>Bekleyen daveti iptal eder (soft-delete).</summary>
+    public async Task CancelInvitationAsync(Guid invitationId, CancellationToken ct = default)
+    {
+        var invitation = await _uow.Repository<InvitationToken>()
+            .FirstOrDefaultAsync(i => i.Id == invitationId, ct)
+            ?? throw new EntityNotFoundException("Invitation", invitationId);
+
+        if (invitation.IsUsed)
+            throw new BusinessRuleException("INVITATION_USED",
+                "Kullanılmış davetler iptal edilemez.");
+
+        _uow.Repository<InvitationToken>().Remove(invitation); // soft-delete
+        await _uow.SaveChangesAsync(ct);
     }
 
     private static string HashToken(string token)

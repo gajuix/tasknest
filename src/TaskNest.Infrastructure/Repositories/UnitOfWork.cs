@@ -23,6 +23,7 @@ public class UnitOfWork : IUnitOfWork
     private ILabelRepository? _labels;
     private ITenantRepository? _tenants;
     private INotificationRepository? _notifications;
+    private IInvitationRepository? _invitations;
 
     public UnitOfWork(TaskNestDbContext context)
     {
@@ -38,6 +39,7 @@ public class UnitOfWork : IUnitOfWork
     public ILabelRepository Labels => _labels ??= new LabelRepository(_context);
     public ITenantRepository Tenants => _tenants ??= new TenantRepository(_context);
     public INotificationRepository Notifications => _notifications ??= new NotificationRepository(_context);
+    public IInvitationRepository Invitations => _invitations ??= new InvitationRepository(_context);
 
     public IGenericRepository<T> Repository<T>() where T : BaseEntity
         => new GenericRepository<T>(_context);
