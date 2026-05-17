@@ -172,4 +172,124 @@ public class UserControllerTests : IClassFixture<CustomWebApplicationFactory>
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
+
+    // ─── ROL BAZLI NEGATIVE TESTLER (güvenlik bug fix sonrası) ──────────────
+
+    /// <summary>Member JWT edinmek için: Owner davet et → accept → Member JWT.</summary>
+    private async Task<HttpClient> GetMemberClientAsync()
+    {
+        var (ownerClient, _) = await RegisterAndAuthAsync();
+
+        // Davet gönder
+        var memberEmail = $"member-{Guid.NewGuid():N}@test.com";
+        var inviteDto = new InviteUserDto(memberEmail, "Member", "User", "Member");
+        var inviteResp = await ownerClient.PostAsJsonAsync("/api/users/invite", inviteDto);
+        var invitation = await inviteResp.Content.ReadFromJsonAsync<InvitationCreatedDto>();
+
+        // Daveti kabul et → Member JWT
+        var acceptDto = new AcceptInvitationDto(invitation!.RawToken, "Strong123");
+        var acceptResp = await ownerClient.PostAsJsonAsync("/api/auth/accept-invitation", acceptDto);
+        var authResult = await acceptResp.Content.ReadFromJsonAsync<AuthResultDto>();
+
+        var memberClient = CreateClient();
+        memberClient.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", authResult!.AccessToken);
+        return memberClient;
+    }
+
+    // ─── NEGATIVE: Member davet edemez → 403 ──────────────────────────────
+
+    [Fact]
+    public async Task InviteUser_AsMember_Returns403()
+    {
+        var memberClient = await GetMemberClientAsync();
+
+        var dto = new InviteUserDto($"new-{Guid.NewGuid():N}@test.com", "Ada", "Lo", "Member");
+        var response = await memberClient.PostAsJsonAsync("/api/users/invite", dto);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    // ─── NEGATIVE: Admin kullanıcıyı güncelleyemez → 403 ─────────────────
+
+    [Fact]
+    public async Task UpdateUser_AsAdmin_Returns403()
+    {
+        // Admin JWT edinmek için: Owner davet et → accept (Admin rolü)
+        var (ownerClient, ownerReg) = await RegisterAndAuthAsync();
+
+        var adminEmail = $"admin-{Guid.NewGuid():N}@test.com";
+        var inviteDto = new InviteUserDto(adminEmail, "Admin", "User", "Admin");
+        var inviteResp = await ownerClient.PostAsJsonAsync("/api/users/invite", inviteDto);
+        var invitation = await inviteResp.Content.ReadFromJsonAsync<InvitationCreatedDto>();
+
+        var acceptDto = new AcceptInvitationDto(invitation!.RawToken, "Strong123");
+        var acceptResp = await ownerClient.PostAsJsonAsync("/api/auth/accept-invitation", acceptDto);
+        var authResult = await acceptResp.Content.ReadFromJsonAsync<AuthResultDto>();
+
+        var adminClient = CreateClient();
+        adminClient.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", authResult!.AccessToken);
+
+        // Admin olarak Owner'ı güncellemeye çalış
+        var updateDto = new UpdateUserDto("Ada", "Lo", "Member", true);
+        var response = await adminClient.PutAsJsonAsync($"/api/users/{ownerReg.User.Id}", updateDto);
+
+        // PUT /api/users/{id} → Owner only → Admin için 403
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    // ─── NEGATIVE: Admin kullanıcı silemez → 403 ──────────────────────────
+
+    [Fact]
+    public async Task DeleteUser_AsAdmin_Returns403()
+    {
+        var (ownerClient, ownerReg) = await RegisterAndAuthAsync();
+
+        var adminEmail = $"admin2-{Guid.NewGuid():N}@test.com";
+        var inviteResp = await ownerClient.PostAsJsonAsync("/api/users/invite",
+            new InviteUserDto(adminEmail, "Ad", "Mi", "Admin"));
+        var invitation = await inviteResp.Content.ReadFromJsonAsync<InvitationCreatedDto>();
+
+        var acceptResp = await ownerClient.PostAsJsonAsync("/api/auth/accept-invitation",
+            new AcceptInvitationDto(invitation!.RawToken, "Strong123"));
+        var authResult = await acceptResp.Content.ReadFromJsonAsync<AuthResultDto>();
+
+        var adminClient = CreateClient();
+        adminClient.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", authResult!.AccessToken);
+
+        // Admin olarak silmeye çalış
+        var response = await adminClient.DeleteAsync($"/api/users/{ownerReg.User.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    // ─── NEGATIVE: Member resend invitation yapamaz → 403 ─────────────────
+
+    [Fact]
+    public async Task ResendInvitation_AsMember_Returns403()
+    {
+        var memberClient = await GetMemberClientAsync();
+
+        // Var olmayan bir ID ile dene — rol filtresi önce devreye girmeli
+        var response = await memberClient.PostAsJsonAsync(
+            $"/api/users/invitations/{Guid.NewGuid()}/resend", new { });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    // ─── NEGATIVE: InviteWithOwnerRole → 400 (validator rejects) ──────────
+
+    [Fact]
+    public async Task InviteUser_WithOwnerRole_Returns400()
+    {
+        var (client, _) = await RegisterAndAuthAsync();
+
+        // Owner rolü davet ile atanamaz — validator reddeder
+        var dto = new InviteUserDto($"owner-inv-{Guid.NewGuid():N}@test.com", "Ada", "Lo", "Owner");
+        var response = await client.PostAsJsonAsync("/api/users/invite", dto);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
 }

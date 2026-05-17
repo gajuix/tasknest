@@ -54,22 +54,25 @@ public class UserController : ControllerBase
     /// MVP: rawToken response'ta döner (Phase 3'te email entegrasyonu gelecek).
     /// </summary>
     [HttpPost("invite")]
+    [Authorize(Roles = "Owner,Admin")]
     public async Task<IActionResult> Invite([FromBody] InviteUserDto dto, CancellationToken ct)
     {
         var result = await _authService.CreateInvitationAsync(dto, _currentUser.UserId, ct);
         return StatusCode(201, result);
     }
 
-    /// <summary>Daveti yeniler: eski token revoke edilir, yeni token üretilir.</summary>
+    /// <summary>Daveti yeniler: eski token revoke edilir, yeni token üretilir. Owner/Admin yapabilir.</summary>
     [HttpPost("invitations/{id}/resend")]
+    [Authorize(Roles = "Owner,Admin")]
     public async Task<IActionResult> ResendInvitation(Guid id, CancellationToken ct)
     {
         var result = await _authService.ResendInvitationAsync(id, ct);
         return Ok(result);
     }
 
-    /// <summary>Bekleyen daveti iptal eder.</summary>
+    /// <summary>Bekleyen daveti iptal eder. Owner/Admin yapabilir.</summary>
     [HttpDelete("invitations/{id}")]
+    [Authorize(Roles = "Owner,Admin")]
     public async Task<IActionResult> CancelInvitation(Guid id, CancellationToken ct)
     {
         await _authService.CancelInvitationAsync(id, ct);
@@ -78,6 +81,7 @@ public class UserController : ControllerBase
 
     /// <summary>Kullanıcı bilgilerini günceller. Yalnızca Owner yapabilir.</summary>
     [HttpPut("{id}")]
+    [Authorize(Roles = "Owner")]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateUserDto dto, CancellationToken ct)
     {
         var result = await _userService.UpdateAsync(_currentUser.UserId, id, dto, ct);
@@ -86,6 +90,7 @@ public class UserController : ControllerBase
 
     /// <summary>Kullanıcıyı soft-delete ile siler. Yalnızca Owner yapabilir.</summary>
     [HttpDelete("{id}")]
+    [Authorize(Roles = "Owner")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     {
         await _userService.DeleteAsync(_currentUser.UserId, id, ct);

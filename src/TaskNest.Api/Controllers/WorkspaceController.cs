@@ -36,8 +36,9 @@ public class WorkspaceController : ControllerBase
         return Ok(result);
     }
 
-    /// <summary>Yeni workspace oluştur. Oluşturan kişi otomatik Admin üye olur.</summary>
+    /// <summary>Yeni workspace oluştur. Owner veya Admin yapabilir; oluşturan kişi otomatik Admin üye olur.</summary>
     [HttpPost]
+    [Authorize(Roles = "Owner,Admin")]
     public async Task<IActionResult> Create([FromBody] CreateWorkspaceDto dto, CancellationToken ct)
     {
         var result = await _workspaceService.CreateAsync(_currentUser.UserId, dto, ct);
