@@ -23,6 +23,8 @@ public class UnitOfWork : IUnitOfWork
     private ILabelRepository? _labels;
     private ISubtaskRepository? _subtasks;
     private ICommentRepository? _comments;
+    private IAttachmentRepository? _attachments;
+    private ITimeEntryRepository? _timeEntries;
     private ITenantRepository? _tenants;
     private INotificationRepository? _notifications;
     private IInvitationRepository? _invitations;
@@ -41,6 +43,8 @@ public class UnitOfWork : IUnitOfWork
     public ILabelRepository Labels => _labels ??= new LabelRepository(_context);
     public ISubtaskRepository Subtasks => _subtasks ??= new SubtaskRepository(_context);
     public ICommentRepository Comments => _comments ??= new CommentRepository(_context);
+    public IAttachmentRepository Attachments => _attachments ??= new AttachmentRepository(_context);
+    public ITimeEntryRepository TimeEntries => _timeEntries ??= new TimeEntryRepository(_context);
     public ITenantRepository Tenants => _tenants ??= new TenantRepository(_context);
     public INotificationRepository Notifications => _notifications ??= new NotificationRepository(_context);
     public IInvitationRepository Invitations => _invitations ??= new InvitationRepository(_context);

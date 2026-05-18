@@ -1,10 +1,12 @@
 using System.Reflection;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using TaskNest.Application.Attachments;
 using TaskNest.Application.Auth;
 using TaskNest.Application.Authorization;
 using TaskNest.Application.RealTime;
 using TaskNest.Application.Boards;
+using TaskNest.Application.TimeEntries;
 using TaskNest.Application.Labels;
 using TaskNest.Application.Lists;
 using TaskNest.Application.Project;
@@ -54,6 +56,10 @@ public static class DependencyInjection
 
         // Phase 3 (DUR 9) — BoardAccessChecker (BoardEventBroadcaster Api'de kayıtlanır)
         services.AddScoped<IBoardAccessChecker, BoardAccessChecker>();
+
+        // Phase 3 (DUR 10) servisleri
+        services.AddScoped<IAttachmentService, AttachmentService>();
+        services.AddScoped<ITimeEntryService, TimeEntryService>();
 
         return services;
     }

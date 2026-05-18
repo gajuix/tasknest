@@ -17,6 +17,8 @@ public interface IUnitOfWork : IDisposable
     ILabelRepository Labels { get; }
     ISubtaskRepository Subtasks { get; }
     ICommentRepository Comments { get; }
+    IAttachmentRepository Attachments { get; }
+    ITimeEntryRepository TimeEntries { get; }
     ITenantRepository Tenants { get; }
     INotificationRepository Notifications { get; }
     IInvitationRepository Invitations { get; }

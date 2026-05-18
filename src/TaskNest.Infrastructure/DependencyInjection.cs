@@ -1,11 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using TaskNest.Application.Storage;
 using TaskNest.Core.Interfaces;
 using TaskNest.Infrastructure.Data;
 using TaskNest.Infrastructure.MultiTenancy;
 using TaskNest.Infrastructure.Repositories;
 using TaskNest.Infrastructure.Security;
+using TaskNest.Infrastructure.Storage;
 
 namespace TaskNest.Infrastructure;
 
@@ -37,6 +39,11 @@ public static class DependencyInjection
         services.AddScoped<ITenantRepository, TenantRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<IInvitationRepository, InvitationRepository>();
+        services.AddScoped<IAttachmentRepository, AttachmentRepository>();
+        services.AddScoped<ITimeEntryRepository, TimeEntryRepository>();
+
+        // Blob Storage (Azurite veya Azure)
+        services.AddSingleton<IBlobStorageService, AzureBlobStorageService>();
 
         // Unit of Work — scoped
         services.AddScoped<IUnitOfWork, UnitOfWork>();
