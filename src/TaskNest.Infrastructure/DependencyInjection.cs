@@ -32,6 +32,8 @@ public static class DependencyInjection
         services.AddScoped<IListRepository, ListRepository>();
         services.AddScoped<IProjectRepository, ProjectRepository>();
         services.AddScoped<ILabelRepository, LabelRepository>();
+        services.AddScoped<ISubtaskRepository, SubtaskRepository>();
+        services.AddScoped<ICommentRepository, CommentRepository>();
         services.AddScoped<ITenantRepository, TenantRepository>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<IInvitationRepository, InvitationRepository>();

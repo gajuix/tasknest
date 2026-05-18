@@ -21,6 +21,8 @@ public class UnitOfWork : IUnitOfWork
     private IListRepository? _lists;
     private IProjectRepository? _projects;
     private ILabelRepository? _labels;
+    private ISubtaskRepository? _subtasks;
+    private ICommentRepository? _comments;
     private ITenantRepository? _tenants;
     private INotificationRepository? _notifications;
     private IInvitationRepository? _invitations;
@@ -37,6 +39,8 @@ public class UnitOfWork : IUnitOfWork
     public IListRepository Lists => _lists ??= new ListRepository(_context);
     public IProjectRepository Projects => _projects ??= new ProjectRepository(_context);
     public ILabelRepository Labels => _labels ??= new LabelRepository(_context);
+    public ISubtaskRepository Subtasks => _subtasks ??= new SubtaskRepository(_context);
+    public ICommentRepository Comments => _comments ??= new CommentRepository(_context);
     public ITenantRepository Tenants => _tenants ??= new TenantRepository(_context);
     public INotificationRepository Notifications => _notifications ??= new NotificationRepository(_context);
     public IInvitationRepository Invitations => _invitations ??= new InvitationRepository(_context);

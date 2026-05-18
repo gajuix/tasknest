@@ -7,6 +7,8 @@ using TaskNest.Application.Boards;
 using TaskNest.Application.Labels;
 using TaskNest.Application.Lists;
 using TaskNest.Application.Project;
+using TaskNest.Application.Comments;
+using TaskNest.Application.Subtasks;
 using TaskNest.Application.Tasks;
 using TaskNest.Application.Users;
 using TaskNest.Application.Workspace;
@@ -44,6 +46,10 @@ public static class DependencyInjection
 
         // Phase 3 (DUR 7) servisleri
         services.AddScoped<ITaskService, TaskService>();
+
+        // Phase 3 (DUR 8) servisleri
+        services.AddScoped<ISubtaskService, SubtaskService>();
+        services.AddScoped<ICommentService, CommentService>();
 
         return services;
     }
