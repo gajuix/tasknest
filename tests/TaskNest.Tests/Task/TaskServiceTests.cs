@@ -5,6 +5,7 @@ using TaskNest.Application.Auth.Mappings;
 using TaskNest.Application.Authorization;
 using TaskNest.Application.DTOs.Task;
 using TaskNest.Application.Mappings;
+using TaskNest.Application.RealTime;
 using TaskNest.Application.Tasks;
 using TaskNest.Core.Entities;
 using TaskNest.Core.Enums;
@@ -24,6 +25,7 @@ public class TaskServiceTests
 {
     private readonly Mock<IUnitOfWork> _uow;
     private readonly Mock<IWorkspaceAuthorizationService> _auth;
+    private readonly Mock<IBoardEventBroadcaster> _broadcaster;
     private readonly IMapper _mapper;
     private readonly TaskService _sut;
 
@@ -33,11 +35,18 @@ public class TaskServiceTests
     private readonly Mock<ILabelRepository> _labelRepo;
     private readonly Mock<IGenericRepository<TaskItemEntity>> _taskGenericRepo;
     private readonly Mock<IGenericRepository<TaskLabelEntity>> _taskLabelRepo;
+    private readonly Mock<IGenericRepository<UserEntity>> _userGenericRepoForTask;
 
     public TaskServiceTests()
     {
         _uow = new Mock<IUnitOfWork>();
         _auth = new Mock<IWorkspaceAuthorizationService>();
+        _broadcaster = new Mock<IBoardEventBroadcaster>();
+        // Broadcaster best-effort — tüm çağrılar Task.CompletedTask döner
+        _broadcaster.Setup(b => b.BroadcastTaskCreatedAsync(It.IsAny<Guid>(), It.IsAny<TaskNest.Application.DTOs.Task.TaskDto>(), It.IsAny<CancellationToken>())).Returns(System.Threading.Tasks.Task.CompletedTask);
+        _broadcaster.Setup(b => b.BroadcastTaskUpdatedAsync(It.IsAny<Guid>(), It.IsAny<TaskNest.Application.DTOs.Task.TaskDto>(), It.IsAny<CancellationToken>())).Returns(System.Threading.Tasks.Task.CompletedTask);
+        _broadcaster.Setup(b => b.BroadcastTaskMovedAsync(It.IsAny<Guid>(), It.IsAny<TaskNest.Application.RealTime.Events.TaskMovedEvent>(), It.IsAny<CancellationToken>())).Returns(System.Threading.Tasks.Task.CompletedTask);
+        _broadcaster.Setup(b => b.BroadcastTaskDeletedAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>())).Returns(System.Threading.Tasks.Task.CompletedTask);
 
         _taskRepo = new Mock<ITaskRepository>();
         _listRepo = new Mock<IListRepository>();
@@ -46,12 +55,19 @@ public class TaskServiceTests
         _taskGenericRepo = new Mock<IGenericRepository<TaskItemEntity>>();
         _taskLabelRepo = new Mock<IGenericRepository<TaskLabelEntity>>();
 
+        _userGenericRepoForTask = new Mock<IGenericRepository<UserEntity>>();
+        _userGenericRepoForTask.Setup(r => r.FirstOrDefaultAsync(
+            It.IsAny<System.Linq.Expressions.Expression<Func<UserEntity, bool>>>(),
+            It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserEntity?)null);
+
         _uow.Setup(u => u.Tasks).Returns(_taskRepo.Object);
         _uow.Setup(u => u.Lists).Returns(_listRepo.Object);
         _uow.Setup(u => u.Boards).Returns(_boardRepo.Object);
         _uow.Setup(u => u.Labels).Returns(_labelRepo.Object);
         _uow.Setup(u => u.Repository<TaskItemEntity>()).Returns(_taskGenericRepo.Object);
         _uow.Setup(u => u.Repository<TaskLabelEntity>()).Returns(_taskLabelRepo.Object);
+        _uow.Setup(u => u.Repository<UserEntity>()).Returns(_userGenericRepoForTask.Object);
 
         _taskGenericRepo.Setup(r => r.AddAsync(It.IsAny<TaskItemEntity>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((TaskItemEntity e, CancellationToken _) => e);
@@ -65,7 +81,7 @@ public class TaskServiceTests
             cfg.AddProfile<LabelMappingProfile>();
         });
         _mapper = config.CreateMapper();
-        _sut = new TaskService(_uow.Object, _auth.Object, _mapper);
+        _sut = new TaskService(_uow.Object, _auth.Object, _mapper, _broadcaster.Object);
     }
 
     private (ListEntity List, BoardEntity Board) MakeListBoard(Guid projectId)

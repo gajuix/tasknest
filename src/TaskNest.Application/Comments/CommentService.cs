@@ -2,6 +2,7 @@ using AutoMapper;
 using TaskNest.Application.Authorization;
 using TaskNest.Application.Common;
 using TaskNest.Application.DTOs.Comment;
+using TaskNest.Application.RealTime;
 using TaskNest.Core.Entities;
 using TaskNest.Core.Enums;
 using TaskNest.Core.Exceptions;
@@ -15,12 +16,18 @@ public class CommentService : ICommentService
     private readonly IUnitOfWork _uow;
     private readonly IWorkspaceAuthorizationService _auth;
     private readonly IMapper _mapper;
+    private readonly IBoardEventBroadcaster _broadcaster;
 
-    public CommentService(IUnitOfWork uow, IWorkspaceAuthorizationService auth, IMapper mapper)
+    public CommentService(
+        IUnitOfWork uow,
+        IWorkspaceAuthorizationService auth,
+        IMapper mapper,
+        IBoardEventBroadcaster broadcaster)
     {
         _uow = uow;
         _auth = auth;
         _mapper = mapper;
+        _broadcaster = broadcaster;
     }
 
     /// <summary>
@@ -81,12 +88,17 @@ public class CommentService : ICommentService
 
         await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3.9 (DUR 9): broadcast CommentAdded via BoardHub
-        // TODO Phase 3.11 (DUR 11): log Activity.CommentAdded
-
         // Author bilgisini manuel set et (include olmadığı için)
         comment.AuthorUser = author;
-        return _mapper.Map<CommentDto>(comment);
+        var commentDto = _mapper.Map<CommentDto>(comment);
+
+        // Phase 3.9: broadcast CommentAdded — BoardId'yi Task → List üzerinden bul
+        var commentList = await _uow.Lists.GetByIdAsync(task.ListId, ct);
+        if (commentList is not null)
+            await _broadcaster.BroadcastCommentAddedAsync(commentList.BoardId, commentDto, ct);
+
+        // TODO Phase 3.11 (DUR 11): log Activity.CommentAdded
+        return commentDto;
     }
 
     public async Task<PagedResultDto<CommentDto>> GetByTaskAsync(
@@ -119,7 +131,7 @@ public class CommentService : ICommentService
         _uow.Repository<Comment>().Update(comment);
         await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3.9 (DUR 9): broadcast CommentUpdated via BoardHub
+        // TODO Phase 3.9: CommentUpdated broadcast — Phase 4'te eklenecek (scope dışı)
         return _mapper.Map<CommentDto>(comment);
     }
 
@@ -141,7 +153,7 @@ public class CommentService : ICommentService
         _uow.Repository<Comment>().Remove(comment);
         await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3.9 (DUR 9): broadcast CommentDeleted via BoardHub
+        // TODO Phase 3.9: CommentDeleted broadcast — Phase 4'te eklenecek (scope dışı)
         // TODO Phase 3.11 (DUR 11): log Activity.CommentDeleted
     }
 }

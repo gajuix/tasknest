@@ -2,6 +2,8 @@ using AutoMapper;
 using TaskNest.Application.Authorization;
 using TaskNest.Application.Common;
 using TaskNest.Application.DTOs.Task;
+using TaskNest.Application.RealTime;
+using TaskNest.Application.RealTime.Events;
 using TaskNest.Core.Entities;
 using TaskNest.Core.Enums;
 using TaskNest.Core.Exceptions;
@@ -9,6 +11,7 @@ using TaskNest.Core.Interfaces;
 using ListEntity = TaskNest.Core.Entities.List;
 using TaskItemEntity = TaskNest.Core.Entities.TaskItem;
 using TaskLabelEntity = TaskNest.Core.Entities.TaskLabel;
+using UserEntity = TaskNest.Core.Entities.User;
 
 namespace TaskNest.Application.Tasks;
 
@@ -17,12 +20,18 @@ public class TaskService : ITaskService
     private readonly IUnitOfWork _uow;
     private readonly IWorkspaceAuthorizationService _auth;
     private readonly IMapper _mapper;
+    private readonly IBoardEventBroadcaster _broadcaster;
 
-    public TaskService(IUnitOfWork uow, IWorkspaceAuthorizationService auth, IMapper mapper)
+    public TaskService(
+        IUnitOfWork uow,
+        IWorkspaceAuthorizationService auth,
+        IMapper mapper,
+        IBoardEventBroadcaster broadcaster)
     {
         _uow = uow;
         _auth = auth;
         _mapper = mapper;
+        _broadcaster = broadcaster;
     }
 
     public async Task<TaskDetailDto> GetByIdAsync(
@@ -84,11 +93,14 @@ public class TaskService : ITaskService
 
         await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3.9 (DUR 9): broadcast TaskCreated via BoardHub
-        // TODO Phase 3.11 (DUR 11): log activity (Action.Created)
-
         var saved = await _uow.Tasks.GetByIdWithDetailsAsync(task.Id, ct) ?? task;
-        return _mapper.Map<TaskDto>(saved);
+        var taskDto = _mapper.Map<TaskDto>(saved);
+
+        // Phase 3.9: broadcast TaskCreated
+        await _broadcaster.BroadcastTaskCreatedAsync(board.Id, taskDto, ct);
+
+        // TODO Phase 3.11 (DUR 11): log activity (Action.Created)
+        return taskDto;
     }
 
     public async Task<TaskDto> UpdateAsync(
@@ -114,11 +126,16 @@ public class TaskService : ITaskService
         _uow.Repository<TaskItemEntity>().Update(task);
         await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3.9 (DUR 9): broadcast TaskUpdated via BoardHub
-        // TODO Phase 3.11 (DUR 11): log activity (Action.Updated)
-
         var saved = await _uow.Tasks.GetByIdWithDetailsAsync(taskId, ct) ?? task;
-        return _mapper.Map<TaskDto>(saved);
+        var taskDto = _mapper.Map<TaskDto>(saved);
+
+        // Phase 3.9: broadcast TaskUpdated
+        var boardId = await GetBoardIdForTaskAsync(task, ct);
+        if (boardId != Guid.Empty)
+            await _broadcaster.BroadcastTaskUpdatedAsync(boardId, taskDto, ct);
+
+        // TODO Phase 3.11 (DUR 11): log activity (Action.Updated)
+        return taskDto;
     }
 
     /// <summary>
@@ -175,16 +192,24 @@ public class TaskService : ITaskService
             // TODO Phase 3: trigger Hangfire rebalance job
         }
 
+        var fromListId = task.ListId;
         task.ListId = dto.TargetListId;
         task.Position = newPosition;
         _uow.Repository<TaskItemEntity>().Update(task);
         await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3.9 (DUR 9): broadcast TaskMoved via BoardHub
-        // TODO Phase 3.11 (DUR 11): log activity (Action.Moved)
-
         var saved = await _uow.Tasks.GetByIdWithDetailsAsync(taskId, ct) ?? task;
-        return _mapper.Map<TaskDto>(saved);
+        var taskDto = _mapper.Map<TaskDto>(saved);
+
+        // Phase 3.9: broadcast TaskMoved
+        var moveBoardId = targetList.BoardId;
+        var callerUser = await _uow.Repository<UserEntity>().FirstOrDefaultAsync(u => u.Id == userId, ct);
+        var movedBy = callerUser != null ? $"{callerUser.FirstName} {callerUser.LastName}" : string.Empty;
+        var moveEvent = new TaskMovedEvent(taskId, fromListId, dto.TargetListId, newPosition, userId, movedBy);
+        await _broadcaster.BroadcastTaskMovedAsync(moveBoardId, moveEvent, ct);
+
+        // TODO Phase 3.11 (DUR 11): log activity (Action.Moved)
+        return taskDto;
     }
 
     public async Task<TaskDto> AssignAsync(
@@ -199,11 +224,16 @@ public class TaskService : ITaskService
         _uow.Repository<TaskItemEntity>().Update(task);
         await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3.9 (DUR 9): broadcast TaskUpdated via BoardHub
-        // TODO Phase 3.11 (DUR 11): log activity (Action.Assigned / Action.Unassigned)
+        var savedAssign = await _uow.Tasks.GetByIdWithDetailsAsync(taskId, ct) ?? task;
+        var assignDto = _mapper.Map<TaskDto>(savedAssign);
 
-        var saved = await _uow.Tasks.GetByIdWithDetailsAsync(taskId, ct) ?? task;
-        return _mapper.Map<TaskDto>(saved);
+        // Phase 3.9: broadcast TaskUpdated (assignment değişikliği)
+        var assignBoardId = await GetBoardIdForTaskAsync(task, ct);
+        if (assignBoardId != Guid.Empty)
+            await _broadcaster.BroadcastTaskUpdatedAsync(assignBoardId, assignDto, ct);
+
+        // TODO Phase 3.11 (DUR 11): log activity (Action.Assigned / Action.Unassigned)
+        return assignDto;
     }
 
     public async Task<TaskDto> CompleteAsync(
@@ -219,11 +249,16 @@ public class TaskService : ITaskService
         _uow.Repository<TaskItemEntity>().Update(task);
         await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3.9 (DUR 9): broadcast TaskUpdated via BoardHub
-        // TODO Phase 3.11 (DUR 11): log activity (Action.Completed / Action.Reopened)
+        var savedComplete = await _uow.Tasks.GetByIdWithDetailsAsync(taskId, ct) ?? task;
+        var completeDto = _mapper.Map<TaskDto>(savedComplete);
 
-        var saved = await _uow.Tasks.GetByIdWithDetailsAsync(taskId, ct) ?? task;
-        return _mapper.Map<TaskDto>(saved);
+        // Phase 3.9: broadcast TaskUpdated (tamamlanma durumu)
+        var completeBoardId = await GetBoardIdForTaskAsync(task, ct);
+        if (completeBoardId != Guid.Empty)
+            await _broadcaster.BroadcastTaskUpdatedAsync(completeBoardId, completeDto, ct);
+
+        // TODO Phase 3.11 (DUR 11): log activity (Action.Completed / Action.Reopened)
+        return completeDto;
     }
 
     /// <summary>
@@ -256,11 +291,16 @@ public class TaskService : ITaskService
 
         await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3.9 (DUR 9): broadcast TaskUpdated via BoardHub
-        // TODO Phase 3.11 (DUR 11): log activity (Action.LabelAdded / LabelRemoved)
+        var savedLabels = await _uow.Tasks.GetByIdWithDetailsAsync(taskId, ct) ?? task;
+        var labelsDto = _mapper.Map<TaskDto>(savedLabels);
 
-        var saved = await _uow.Tasks.GetByIdWithDetailsAsync(taskId, ct) ?? task;
-        return _mapper.Map<TaskDto>(saved);
+        // Phase 3.9: broadcast TaskUpdated (etiket değişikliği)
+        var labelsBoardId = await GetBoardIdForTaskAsync(task, ct);
+        if (labelsBoardId != Guid.Empty)
+            await _broadcaster.BroadcastTaskUpdatedAsync(labelsBoardId, labelsDto, ct);
+
+        // TODO Phase 3.11 (DUR 11): log activity (Action.LabelAdded / LabelRemoved)
+        return labelsDto;
     }
 
     public async Task DeleteAsync(
@@ -272,10 +312,16 @@ public class TaskService : ITaskService
         // Delete için project Admin yetkisi gerekiyor
         await _auth.EnsureCanManageProjectAsync(userId, task.ProjectId, ct);
 
+        // BoardId'yi silmeden önce al
+        var deleteBoardId = await GetBoardIdForTaskAsync(task, ct);
+
         _uow.Repository<TaskItemEntity>().Remove(task);
         await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3.9 (DUR 9): broadcast TaskDeleted via BoardHub
+        // Phase 3.9: broadcast TaskDeleted
+        if (deleteBoardId != Guid.Empty)
+            await _broadcaster.BroadcastTaskDeletedAsync(deleteBoardId, taskId, ct);
+
         // TODO Phase 3.11 (DUR 11): log activity (Action.Deleted)
     }
 
@@ -304,6 +350,13 @@ public class TaskService : ITaskService
     }
 
     // ─── Yardımcı metodlar ────────────────────────────────────────────────
+
+    /// <summary>Task'ın ListId'sinden BoardId'yi bulur (broadcast için).</summary>
+    private async Task<Guid> GetBoardIdForTaskAsync(TaskItemEntity task, CancellationToken ct)
+    {
+        var list = await _uow.Lists.GetByIdAsync(task.ListId, ct);
+        return list?.BoardId ?? Guid.Empty;
+    }
 
     private async Task ValidateLabelsAsync(
         IReadOnlyList<Guid> labelIds, Guid projectId, CancellationToken ct)

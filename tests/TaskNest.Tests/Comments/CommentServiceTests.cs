@@ -6,6 +6,7 @@ using TaskNest.Application.Authorization;
 using TaskNest.Application.Comments;
 using TaskNest.Application.DTOs.Comment;
 using TaskNest.Application.Mappings;
+using TaskNest.Application.RealTime;
 using TaskNest.Core.Entities;
 using TaskNest.Core.Exceptions;
 using TaskNest.Core.Interfaces;
@@ -21,12 +22,14 @@ public class CommentServiceTests
 {
     private readonly Mock<IUnitOfWork> _uow;
     private readonly Mock<IWorkspaceAuthorizationService> _auth;
+    private readonly Mock<IBoardEventBroadcaster> _broadcaster;
     private readonly IMapper _mapper;
     private readonly CommentService _sut;
 
     private readonly Mock<IUserRepository> _userRepo;
     private readonly Mock<IProjectRepository> _projectRepo;
     private readonly Mock<ICommentRepository> _commentRepo;
+    private readonly Mock<IListRepository> _listRepo;
     private readonly Mock<IGenericRepository<CommentEntity>> _commentGenericRepo;
     private readonly Mock<IGenericRepository<TaskItemEntity>> _taskRepo;
     private readonly Mock<IGenericRepository<NotificationEntity>> _notifRepo;
@@ -35,10 +38,13 @@ public class CommentServiceTests
     {
         _uow = new Mock<IUnitOfWork>();
         _auth = new Mock<IWorkspaceAuthorizationService>();
+        _broadcaster = new Mock<IBoardEventBroadcaster>();
+        _broadcaster.Setup(b => b.BroadcastCommentAddedAsync(It.IsAny<Guid>(), It.IsAny<CommentDto>(), It.IsAny<CancellationToken>())).Returns(System.Threading.Tasks.Task.CompletedTask);
 
         _userRepo = new Mock<IUserRepository>();
         _projectRepo = new Mock<IProjectRepository>();
         _commentRepo = new Mock<ICommentRepository>();
+        _listRepo = new Mock<IListRepository>();
         _commentGenericRepo = new Mock<IGenericRepository<CommentEntity>>();
         _taskRepo = new Mock<IGenericRepository<TaskItemEntity>>();
         _notifRepo = new Mock<IGenericRepository<NotificationEntity>>();
@@ -46,9 +52,13 @@ public class CommentServiceTests
         _uow.Setup(u => u.Users).Returns(_userRepo.Object);
         _uow.Setup(u => u.Projects).Returns(_projectRepo.Object);
         _uow.Setup(u => u.Comments).Returns(_commentRepo.Object);
+        _uow.Setup(u => u.Lists).Returns(_listRepo.Object);
         _uow.Setup(u => u.Repository<CommentEntity>()).Returns(_commentGenericRepo.Object);
         _uow.Setup(u => u.Repository<TaskItemEntity>()).Returns(_taskRepo.Object);
         _uow.Setup(u => u.Repository<NotificationEntity>()).Returns(_notifRepo.Object);
+        // Default: list bulunamadı → broadcast atlanır
+        _listRepo.Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Core.Entities.List?)null);
 
         _commentGenericRepo.Setup(r => r.AddAsync(It.IsAny<CommentEntity>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((CommentEntity e, CancellationToken _) => e);
@@ -61,7 +71,7 @@ public class CommentServiceTests
             cfg.AddProfile<CommentMappingProfile>();
         });
         _mapper = config.CreateMapper();
-        _sut = new CommentService(_uow.Object, _auth.Object, _mapper);
+        _sut = new CommentService(_uow.Object, _auth.Object, _mapper, _broadcaster.Object);
     }
 
     private TaskItemEntity MakeTask(Guid? tenantId = null) => new()

@@ -6,9 +6,11 @@ using Microsoft.OpenApi.Models;
 using Serilog;
 using Serilog.Events;
 using TaskNest.Api.Filters;
+using TaskNest.Api.Hubs;
 using TaskNest.Api.Middleware;
 using TaskNest.Api.Services;
 using TaskNest.Application;
+using TaskNest.Application.RealTime;
 using TaskNest.Core.Interfaces;
 using TaskNest.Infrastructure;
 using TaskNest.Infrastructure.MultiTenancy;
@@ -90,6 +92,12 @@ try
 
     builder.Services.AddAuthorization();
 
+    // ─── SignalR ─────────────────────────────────────────────────────────────
+    builder.Services.AddSignalR();
+
+    // BoardEventBroadcaster Api'de — IHubContext<BoardHub> BoardHub tipini gerektirir
+    builder.Services.AddScoped<IBoardEventBroadcaster, BoardEventBroadcaster>();
+
     // ─── Controllers ────────────────────────────────────────────────────────
     // ValidationActionFilter: FluentValidation validator'larını request pipeline'a bağlar
     builder.Services.AddControllers(options =>
@@ -163,6 +171,7 @@ try
     app.UseAuthorization();
 
     app.MapControllers();
+    app.MapHub<BoardHub>("/hubs/board");
     app.MapHealthChecks("/health");
 
     app.Run();

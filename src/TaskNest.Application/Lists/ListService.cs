@@ -2,6 +2,7 @@ using AutoMapper;
 using TaskNest.Application.Authorization;
 using TaskNest.Application.Common;
 using TaskNest.Application.DTOs.List;
+using TaskNest.Application.RealTime;
 using TaskNest.Core.Entities;
 using TaskNest.Core.Exceptions;
 using TaskNest.Core.Interfaces;
@@ -16,12 +17,18 @@ public class ListService : IListService
     private readonly IUnitOfWork _uow;
     private readonly IWorkspaceAuthorizationService _auth;
     private readonly IMapper _mapper;
+    private readonly IBoardEventBroadcaster _broadcaster;
 
-    public ListService(IUnitOfWork uow, IWorkspaceAuthorizationService auth, IMapper mapper)
+    public ListService(
+        IUnitOfWork uow,
+        IWorkspaceAuthorizationService auth,
+        IMapper mapper,
+        IBoardEventBroadcaster broadcaster)
     {
         _uow = uow;
         _auth = auth;
         _mapper = mapper;
+        _broadcaster = broadcaster;
     }
 
     public async Task<ListDto> CreateAsync(Guid userId, CreateListDto dto, CancellationToken ct = default)
@@ -45,8 +52,10 @@ public class ListService : IListService
         await _uow.Repository<ListEntity>().AddAsync(list, ct);
         await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3: broadcast ListCreated
-        return _mapper.Map<ListDto>(list);
+        var listDto = _mapper.Map<ListDto>(list);
+        // Phase 3.9: broadcast ListCreated
+        await _broadcaster.BroadcastListCreatedAsync(list.BoardId, listDto, ct);
+        return listDto;
     }
 
     public async Task<ListDto> UpdateAsync(Guid userId, Guid listId, UpdateListDto dto, CancellationToken ct = default)
@@ -65,8 +74,10 @@ public class ListService : IListService
         _uow.Repository<ListEntity>().Update(list);
         await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3: broadcast ListUpdated
-        return _mapper.Map<ListDto>(list);
+        var updatedDto = _mapper.Map<ListDto>(list);
+        // Phase 3.9: broadcast ListUpdated
+        await _broadcaster.BroadcastListUpdatedAsync(list.BoardId, updatedDto, ct);
+        return updatedDto;
     }
 
     public async Task DeleteAsync(Guid userId, Guid listId, bool force, CancellationToken ct = default)
@@ -94,10 +105,12 @@ public class ListService : IListService
                 _uow.Repository<TaskItemEntity>().Remove(task);
         }
 
+        var deletedBoardId = list.BoardId;
         _uow.Repository<ListEntity>().Remove(list);
         await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3: broadcast ListDeleted
+        // Phase 3.9: broadcast ListDeleted
+        await _broadcaster.BroadcastListDeletedAsync(deletedBoardId, listId, ct);
     }
 
     /// <summary>
@@ -142,7 +155,10 @@ public class ListService : IListService
         _uow.Repository<ListEntity>().Update(list);
         await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3: broadcast ListsReordered
+        // Phase 3.9: broadcast — tüm listeyi sıralı ID'lerle bildir
+        var allLists2 = await _uow.Lists.GetByBoardOrderedAsync(list.BoardId, ct);
+        await _broadcaster.BroadcastListsReorderedAsync(
+            list.BoardId, allLists2.Select(l => l.Id).ToList(), ct);
         return _mapper.Map<ListDto>(list);
     }
 
@@ -170,6 +186,7 @@ public class ListService : IListService
 
         await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3: broadcast ListsReordered
+        // Phase 3.9: broadcast ListsReordered (bulk)
+        await _broadcaster.BroadcastListsReorderedAsync(dto.BoardId, dto.OrderedListIds, ct);
     }
 }
