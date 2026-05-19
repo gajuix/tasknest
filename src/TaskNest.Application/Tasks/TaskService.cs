@@ -1,4 +1,5 @@
 using AutoMapper;
+using TaskNest.Application.Activity;
 using TaskNest.Application.Authorization;
 using TaskNest.Application.Common;
 using TaskNest.Application.DTOs.Task;
@@ -21,17 +22,20 @@ public class TaskService : ITaskService
     private readonly IWorkspaceAuthorizationService _auth;
     private readonly IMapper _mapper;
     private readonly IBoardEventBroadcaster _broadcaster;
+    private readonly IActivityLogger _activityLogger;
 
     public TaskService(
         IUnitOfWork uow,
         IWorkspaceAuthorizationService auth,
         IMapper mapper,
-        IBoardEventBroadcaster broadcaster)
+        IBoardEventBroadcaster broadcaster,
+        IActivityLogger activityLogger)
     {
         _uow = uow;
         _auth = auth;
         _mapper = mapper;
         _broadcaster = broadcaster;
+        _activityLogger = activityLogger;
     }
 
     public async Task<TaskDetailDto> GetByIdAsync(
@@ -91,6 +95,8 @@ public class TaskService : ITaskService
             await _uow.Repository<TaskLabelEntity>().AddAsync(tl, ct);
         }
 
+        await _activityLogger.LogAsync(userId, ActivityAction.Created, "Task", task.Id,
+            board.ProjectId, ct: ct);
         await _uow.SaveChangesAsync(ct);
 
         var saved = await _uow.Tasks.GetByIdWithDetailsAsync(task.Id, ct) ?? task;
@@ -99,7 +105,6 @@ public class TaskService : ITaskService
         // Phase 3.9: broadcast TaskCreated
         await _broadcaster.BroadcastTaskCreatedAsync(board.Id, taskDto, ct);
 
-        // TODO Phase 3.11 (DUR 11): log activity (Action.Created)
         return taskDto;
     }
 
@@ -124,6 +129,8 @@ public class TaskService : ITaskService
         task.EstimatedMinutes = dto.EstimatedMinutes;
 
         _uow.Repository<TaskItemEntity>().Update(task);
+        await _activityLogger.LogAsync(userId, ActivityAction.Updated, "Task", task.Id,
+            task.ProjectId, ct: ct);
         await _uow.SaveChangesAsync(ct);
 
         var saved = await _uow.Tasks.GetByIdWithDetailsAsync(taskId, ct) ?? task;
@@ -134,7 +141,6 @@ public class TaskService : ITaskService
         if (boardId != Guid.Empty)
             await _broadcaster.BroadcastTaskUpdatedAsync(boardId, taskDto, ct);
 
-        // TODO Phase 3.11 (DUR 11): log activity (Action.Updated)
         return taskDto;
     }
 
@@ -196,6 +202,8 @@ public class TaskService : ITaskService
         task.ListId = dto.TargetListId;
         task.Position = newPosition;
         _uow.Repository<TaskItemEntity>().Update(task);
+        await _activityLogger.LogAsync(userId, ActivityAction.Moved, "Task", task.Id,
+            task.ProjectId, ct: ct);
         await _uow.SaveChangesAsync(ct);
 
         var saved = await _uow.Tasks.GetByIdWithDetailsAsync(taskId, ct) ?? task;
@@ -208,7 +216,6 @@ public class TaskService : ITaskService
         var moveEvent = new TaskMovedEvent(taskId, fromListId, dto.TargetListId, newPosition, userId, movedBy);
         await _broadcaster.BroadcastTaskMovedAsync(moveBoardId, moveEvent, ct);
 
-        // TODO Phase 3.11 (DUR 11): log activity (Action.Moved)
         return taskDto;
     }
 
@@ -222,6 +229,9 @@ public class TaskService : ITaskService
 
         task.AssigneeUserId = dto.AssigneeUserId;
         _uow.Repository<TaskItemEntity>().Update(task);
+        var assignAction = dto.AssigneeUserId.HasValue ? ActivityAction.Assigned : ActivityAction.Unassigned;
+        await _activityLogger.LogAsync(userId, assignAction, "Task", task.Id,
+            task.ProjectId, ct: ct);
         await _uow.SaveChangesAsync(ct);
 
         var savedAssign = await _uow.Tasks.GetByIdWithDetailsAsync(taskId, ct) ?? task;
@@ -232,7 +242,6 @@ public class TaskService : ITaskService
         if (assignBoardId != Guid.Empty)
             await _broadcaster.BroadcastTaskUpdatedAsync(assignBoardId, assignDto, ct);
 
-        // TODO Phase 3.11 (DUR 11): log activity (Action.Assigned / Action.Unassigned)
         return assignDto;
     }
 
@@ -247,6 +256,9 @@ public class TaskService : ITaskService
         task.IsCompleted = dto.IsCompleted;
         task.CompletedAt = dto.IsCompleted ? DateTime.UtcNow : null;
         _uow.Repository<TaskItemEntity>().Update(task);
+        var completeAction = dto.IsCompleted ? ActivityAction.Completed : ActivityAction.Reopened;
+        await _activityLogger.LogAsync(userId, completeAction, "Task", task.Id,
+            task.ProjectId, ct: ct);
         await _uow.SaveChangesAsync(ct);
 
         var savedComplete = await _uow.Tasks.GetByIdWithDetailsAsync(taskId, ct) ?? task;
@@ -257,7 +269,6 @@ public class TaskService : ITaskService
         if (completeBoardId != Guid.Empty)
             await _broadcaster.BroadcastTaskUpdatedAsync(completeBoardId, completeDto, ct);
 
-        // TODO Phase 3.11 (DUR 11): log activity (Action.Completed / Action.Reopened)
         return completeDto;
     }
 
@@ -289,6 +300,8 @@ public class TaskService : ITaskService
             await _uow.Repository<TaskLabelEntity>().AddAsync(tl, ct);
         }
 
+        await _activityLogger.LogAsync(userId, ActivityAction.LabelAdded, "Task", task.Id,
+            task.ProjectId, ct: ct);
         await _uow.SaveChangesAsync(ct);
 
         var savedLabels = await _uow.Tasks.GetByIdWithDetailsAsync(taskId, ct) ?? task;
@@ -299,7 +312,6 @@ public class TaskService : ITaskService
         if (labelsBoardId != Guid.Empty)
             await _broadcaster.BroadcastTaskUpdatedAsync(labelsBoardId, labelsDto, ct);
 
-        // TODO Phase 3.11 (DUR 11): log activity (Action.LabelAdded / LabelRemoved)
         return labelsDto;
     }
 
@@ -314,15 +326,16 @@ public class TaskService : ITaskService
 
         // BoardId'yi silmeden önce al
         var deleteBoardId = await GetBoardIdForTaskAsync(task, ct);
+        var deleteProjectId = task.ProjectId;
 
         _uow.Repository<TaskItemEntity>().Remove(task);
+        await _activityLogger.LogAsync(userId, ActivityAction.Deleted, "Task", taskId,
+            deleteProjectId, ct: ct);
         await _uow.SaveChangesAsync(ct);
 
         // Phase 3.9: broadcast TaskDeleted
         if (deleteBoardId != Guid.Empty)
             await _broadcaster.BroadcastTaskDeletedAsync(deleteBoardId, taskId, ct);
-
-        // TODO Phase 3.11 (DUR 11): log activity (Action.Deleted)
     }
 
     public async Task<PagedResultDto<TaskDto>> GetMyTasksAsync(

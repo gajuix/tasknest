@@ -1,8 +1,10 @@
 using AutoMapper;
 using FluentAssertions;
 using Moq;
+using TaskNest.Application.Activity;
 using TaskNest.Application.Auth.Mappings;
 using TaskNest.Application.Authorization;
+using TaskNest.Core.Enums;
 using TaskNest.Application.DTOs.List;
 using TaskNest.Application.Lists;
 using TaskNest.Application.Mappings;
@@ -22,6 +24,7 @@ public class ListServiceTests
     private readonly Mock<IUnitOfWork> _uow;
     private readonly Mock<IWorkspaceAuthorizationService> _auth;
     private readonly Mock<IBoardEventBroadcaster> _broadcaster;
+    private readonly Mock<IActivityLogger> _activityLogger;
     private readonly IMapper _mapper;
     private readonly ListService _sut;
 
@@ -35,6 +38,11 @@ public class ListServiceTests
         _uow = new Mock<IUnitOfWork>();
         _auth = new Mock<IWorkspaceAuthorizationService>();
         _broadcaster = new Mock<IBoardEventBroadcaster>();
+        _activityLogger = new Mock<IActivityLogger>();
+        _activityLogger.Setup(a => a.LogAsync(It.IsAny<Guid>(), It.IsAny<ActivityAction>(),
+            It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid?>(),
+            It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .Returns(System.Threading.Tasks.Task.CompletedTask);
         // Tüm broadcast çağrıları no-op
         _broadcaster.Setup(b => b.BroadcastListCreatedAsync(It.IsAny<Guid>(), It.IsAny<Application.DTOs.List.ListDto>(), It.IsAny<CancellationToken>())).Returns(System.Threading.Tasks.Task.CompletedTask);
         _broadcaster.Setup(b => b.BroadcastListUpdatedAsync(It.IsAny<Guid>(), It.IsAny<Application.DTOs.List.ListDto>(), It.IsAny<CancellationToken>())).Returns(System.Threading.Tasks.Task.CompletedTask);
@@ -63,7 +71,8 @@ public class ListServiceTests
             cfg.AddProfile<TaskCardMappingProfile>();
         });
         _mapper = config.CreateMapper();
-        _sut = new ListService(_uow.Object, _auth.Object, _mapper, _broadcaster.Object);
+        _sut = new ListService(_uow.Object, _auth.Object, _mapper, _broadcaster.Object,
+            _activityLogger.Object);
     }
 
     private BoardEntity MakeBoard(Guid? projectId = null) => new()

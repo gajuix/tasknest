@@ -1,8 +1,10 @@
 using AutoMapper;
+using TaskNest.Application.Activity;
 using TaskNest.Application.Authorization;
 using TaskNest.Application.DTOs.Workspace;
 using TaskNest.Core.Constants;
 using TaskNest.Core.Entities;
+using TaskNest.Core.Enums;
 using TaskNest.Core.Exceptions;
 using TaskNest.Core.Interfaces;
 using BoardEntity = TaskNest.Core.Entities.Board;
@@ -20,12 +22,15 @@ public class WorkspaceService : IWorkspaceService
     private readonly IUnitOfWork _uow;
     private readonly IWorkspaceAuthorizationService _auth;
     private readonly IMapper _mapper;
+    private readonly IActivityLogger _activityLogger;
 
-    public WorkspaceService(IUnitOfWork uow, IWorkspaceAuthorizationService auth, IMapper mapper)
+    public WorkspaceService(IUnitOfWork uow, IWorkspaceAuthorizationService auth, IMapper mapper,
+        IActivityLogger activityLogger)
     {
         _uow = uow;
         _auth = auth;
         _mapper = mapper;
+        _activityLogger = activityLogger;
     }
 
     public async Task<IReadOnlyList<WorkspaceDto>> GetAllAsync(Guid userId, CancellationToken ct = default)
@@ -84,9 +89,10 @@ public class WorkspaceService : IWorkspaceService
             Role = MembershipRoles.Admin,
         };
         await _uow.Repository<WorkspaceMemberEntity>().AddAsync(member, ct);
+        await _activityLogger.LogAsync(userId, ActivityAction.Created, "Workspace", workspace.Id,
+            contextWorkspaceId: workspace.Id, ct: ct);
         await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3: log activity here
         // EF Core change tracker navigation fixup'ı otomatik halleder;
         // manüel Add yapılırsa çift sayılır — yapmıyoruz
         var result = _mapper.Map<WorkspaceDto>(workspace);
@@ -106,9 +112,10 @@ public class WorkspaceService : IWorkspaceService
         workspace.Color = dto.Color;
 
         _uow.Repository<WorkspaceEntity>().Update(workspace);
+        await _activityLogger.LogAsync(userId, ActivityAction.Updated, "Workspace", workspace.Id,
+            contextWorkspaceId: workspace.Id, ct: ct);
         await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3: log activity here
         // Güncel navigation verisiyle DTO üret
         var refreshed = await _uow.Workspaces.GetWithMembersAsync(workspaceId, ct) ?? workspace;
         var result = _mapper.Map<WorkspaceDto>(refreshed);
@@ -134,9 +141,9 @@ public class WorkspaceService : IWorkspaceService
             await CascadeDeleteWorkspaceContentAsync(workspaceId, ct);
 
         _uow.Repository<WorkspaceEntity>().Remove(workspace);
+        await _activityLogger.LogAsync(userId, ActivityAction.Deleted, "Workspace", workspace.Id,
+            contextWorkspaceId: workspaceId, ct: ct);
         await _uow.SaveChangesAsync(ct);
-
-        // TODO Phase 3: log activity here
     }
 
     public async Task<WorkspaceMemberDto> AddMemberAsync(Guid userId, Guid workspaceId, AddWorkspaceMemberDto dto, CancellationToken ct = default)
@@ -159,9 +166,10 @@ public class WorkspaceService : IWorkspaceService
         };
         member.User = targetUser;
         await _uow.Repository<WorkspaceMember>().AddAsync(member, ct);
+        await _activityLogger.LogAsync(userId, ActivityAction.MemberAdded, "Workspace", workspaceId,
+            contextWorkspaceId: workspaceId, ct: ct);
         await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3: log activity here
         return _mapper.Map<WorkspaceMemberDto>(member);
     }
 
@@ -174,9 +182,10 @@ public class WorkspaceService : IWorkspaceService
 
         membership.Role = dto.Role;
         _uow.Repository<WorkspaceMember>().Update(membership);
+        await _activityLogger.LogAsync(userId, ActivityAction.RoleChanged, "Workspace", workspaceId,
+            contextWorkspaceId: workspaceId, ct: ct);
         await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3: log activity here
         var targetUser = await _uow.Users.GetByIdAsync(targetUserId, ct);
         membership.User = targetUser!;
         return _mapper.Map<WorkspaceMemberDto>(membership);
@@ -199,9 +208,9 @@ public class WorkspaceService : IWorkspaceService
         }
 
         _uow.Repository<WorkspaceMember>().Remove(membership);
+        await _activityLogger.LogAsync(userId, ActivityAction.MemberRemoved, "Workspace", workspaceId,
+            contextWorkspaceId: workspaceId, ct: ct);
         await _uow.SaveChangesAsync(ct);
-
-        // TODO Phase 3: log activity here
     }
 
     // ─── Yardımcı metodlar ────────────────────────────────────────────────

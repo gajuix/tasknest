@@ -1,9 +1,11 @@
 using AutoMapper;
+using TaskNest.Application.Activity;
 using TaskNest.Application.Authorization;
 using TaskNest.Application.Common;
 using TaskNest.Application.DTOs.Board;
 using TaskNest.Core.Constants;
 using TaskNest.Core.Entities;
+using TaskNest.Core.Enums;
 using TaskNest.Core.Exceptions;
 using TaskNest.Core.Interfaces;
 using BoardEntity = TaskNest.Core.Entities.Board;
@@ -17,12 +19,15 @@ public class BoardService : IBoardService
     private readonly IUnitOfWork _uow;
     private readonly IWorkspaceAuthorizationService _auth;
     private readonly IMapper _mapper;
+    private readonly IActivityLogger _activityLogger;
 
-    public BoardService(IUnitOfWork uow, IWorkspaceAuthorizationService auth, IMapper mapper)
+    public BoardService(IUnitOfWork uow, IWorkspaceAuthorizationService auth, IMapper mapper,
+        IActivityLogger activityLogger)
     {
         _uow = uow;
         _auth = auth;
         _mapper = mapper;
+        _activityLogger = activityLogger;
     }
 
     public async Task<IReadOnlyList<BoardDto>> GetByProjectAsync(
@@ -81,9 +86,10 @@ public class BoardService : IBoardService
         foreach (var list in defaultLists)
             await _uow.Repository<ListEntity>().AddAsync(list, ct);
 
+        await _activityLogger.LogAsync(userId, ActivityAction.Created, "Board", board.Id,
+            dto.ProjectId, ct: ct);
         await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3: log activity here
         return _mapper.Map<BoardDto>(board);
     }
 
@@ -98,9 +104,10 @@ public class BoardService : IBoardService
         board.Name = dto.Name.Trim();
         board.Description = dto.Description?.Trim();
         _uow.Repository<BoardEntity>().Update(board);
+        await _activityLogger.LogAsync(userId, ActivityAction.Updated, "Board", board.Id,
+            board.ProjectId, ct: ct);
         await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3: log activity here
         return _mapper.Map<BoardDto>(board);
     }
 
@@ -113,9 +120,9 @@ public class BoardService : IBoardService
 
         await CascadeDeleteBoardContentAsync(boardId, ct);
         _uow.Repository<BoardEntity>().Remove(board);
+        await _activityLogger.LogAsync(userId, ActivityAction.Deleted, "Board", boardId,
+            board.ProjectId, ct: ct);
         await _uow.SaveChangesAsync(ct);
-
-        // TODO Phase 3: log activity here
     }
 
     public async Task<BoardDto> UpdatePositionAsync(

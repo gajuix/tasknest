@@ -21,12 +21,41 @@ public class NotificationRepository : GenericRepository<Notification>, INotifica
     public async Task MarkAllAsReadAsync(Guid userId, CancellationToken ct = default)
     {
         var now = DateTime.UtcNow;
-        await _context.Notifications
+        var unread = await _context.Notifications
             .Where(n => n.RecipientUserId == userId && !n.IsRead)
-            .ExecuteUpdateAsync(setters => setters
-                .SetProperty(n => n.IsRead, true)
-                .SetProperty(n => n.ReadAt, now)
-                .SetProperty(n => n.UpdatedAt, now),
-            ct);
+            .ToListAsync(ct);
+
+        foreach (var n in unread)
+        {
+            n.IsRead = true;
+            n.ReadAt = now;
+            n.UpdatedAt = now;
+        }
+
+        if (unread.Count > 0)
+            await _context.SaveChangesAsync(ct);
+    }
+
+    public async Task<(IReadOnlyList<Notification> Items, int TotalCount)> GetByUserPagedAsync(
+        Guid userId, int page, int pageSize, CancellationToken ct = default)
+    {
+        var query = _context.Notifications
+            .Where(n => n.RecipientUserId == userId)
+            .Include(n => n.ActorUser)
+            .OrderByDescending(n => n.CreatedAt);
+
+        var total = await query.CountAsync(ct);
+        var items = await query
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(ct);
+
+        return (items, total);
+    }
+
+    public async Task<int> CountUnreadByUserAsync(Guid userId, CancellationToken ct = default)
+    {
+        return await _context.Notifications
+            .CountAsync(n => n.RecipientUserId == userId && !n.IsRead, ct);
     }
 }

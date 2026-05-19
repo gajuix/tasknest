@@ -28,6 +28,7 @@ public class UnitOfWork : IUnitOfWork
     private ITenantRepository? _tenants;
     private INotificationRepository? _notifications;
     private IInvitationRepository? _invitations;
+    private IActivityLogRepository? _activityLogs;
 
     public UnitOfWork(TaskNestDbContext context)
     {
@@ -48,6 +49,7 @@ public class UnitOfWork : IUnitOfWork
     public ITenantRepository Tenants => _tenants ??= new TenantRepository(_context);
     public INotificationRepository Notifications => _notifications ??= new NotificationRepository(_context);
     public IInvitationRepository Invitations => _invitations ??= new InvitationRepository(_context);
+    public IActivityLogRepository ActivityLogs => _activityLogs ??= new ActivityLogRepository(_context);
 
     public IGenericRepository<T> Repository<T>() where T : BaseEntity
         => new GenericRepository<T>(_context);

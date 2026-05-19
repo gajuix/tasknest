@@ -1,8 +1,10 @@
 using AutoMapper;
 using FluentAssertions;
 using Moq;
+using TaskNest.Application.Activity;
 using TaskNest.Application.Auth.Mappings;
 using TaskNest.Application.Authorization;
+using TaskNest.Core.Enums;
 using TaskNest.Application.Comments;
 using TaskNest.Application.DTOs.Comment;
 using TaskNest.Application.Mappings;
@@ -23,6 +25,7 @@ public class CommentServiceTests
     private readonly Mock<IUnitOfWork> _uow;
     private readonly Mock<IWorkspaceAuthorizationService> _auth;
     private readonly Mock<IBoardEventBroadcaster> _broadcaster;
+    private readonly Mock<IActivityLogger> _activityLogger;
     private readonly IMapper _mapper;
     private readonly CommentService _sut;
 
@@ -40,6 +43,11 @@ public class CommentServiceTests
         _auth = new Mock<IWorkspaceAuthorizationService>();
         _broadcaster = new Mock<IBoardEventBroadcaster>();
         _broadcaster.Setup(b => b.BroadcastCommentAddedAsync(It.IsAny<Guid>(), It.IsAny<CommentDto>(), It.IsAny<CancellationToken>())).Returns(System.Threading.Tasks.Task.CompletedTask);
+        _activityLogger = new Mock<IActivityLogger>();
+        _activityLogger.Setup(a => a.LogAsync(It.IsAny<Guid>(), It.IsAny<ActivityAction>(),
+            It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid?>(),
+            It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .Returns(System.Threading.Tasks.Task.CompletedTask);
 
         _userRepo = new Mock<IUserRepository>();
         _projectRepo = new Mock<IProjectRepository>();
@@ -71,7 +79,8 @@ public class CommentServiceTests
             cfg.AddProfile<CommentMappingProfile>();
         });
         _mapper = config.CreateMapper();
-        _sut = new CommentService(_uow.Object, _auth.Object, _mapper, _broadcaster.Object);
+        _sut = new CommentService(_uow.Object, _auth.Object, _mapper, _broadcaster.Object,
+            _activityLogger.Object);
     }
 
     private TaskItemEntity MakeTask(Guid? tenantId = null) => new()

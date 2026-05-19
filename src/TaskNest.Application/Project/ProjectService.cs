@@ -1,4 +1,5 @@
 using AutoMapper;
+using TaskNest.Application.Activity;
 using TaskNest.Application.Authorization;
 using TaskNest.Application.DTOs.Project;
 using TaskNest.Core.Constants;
@@ -21,12 +22,15 @@ public class ProjectService : IProjectService
     private readonly IUnitOfWork _uow;
     private readonly IWorkspaceAuthorizationService _auth;
     private readonly IMapper _mapper;
+    private readonly IActivityLogger _activityLogger;
 
-    public ProjectService(IUnitOfWork uow, IWorkspaceAuthorizationService auth, IMapper mapper)
+    public ProjectService(IUnitOfWork uow, IWorkspaceAuthorizationService auth, IMapper mapper,
+        IActivityLogger activityLogger)
     {
         _uow = uow;
         _auth = auth;
         _mapper = mapper;
+        _activityLogger = activityLogger;
     }
 
     public async Task<IReadOnlyList<ProjectDto>> GetAllAsync(Guid userId, Guid? workspaceId, string? status, CancellationToken ct = default)
@@ -116,9 +120,9 @@ public class ProjectService : IProjectService
             Role = MembershipRoles.Admin,
         };
         await _uow.Repository<ProjectMember>().AddAsync(member, ct);
+        await _activityLogger.LogAsync(userId, ActivityAction.Created, "Project", project.Id,
+            project.Id, ct: ct);
         await _uow.SaveChangesAsync(ct);
-
-        // TODO Phase 3: log activity here
 
         // Workspace bilgisi için yeniden yükle
         var workspace = await _uow.Repository<WorkspaceEntity>().GetByIdAsync(dto.WorkspaceId, ct);
@@ -156,9 +160,9 @@ public class ProjectService : IProjectService
         project.EndDate = dto.EndDate;
 
         _uow.Repository<Core.Entities.Project>().Update(project);
+        await _activityLogger.LogAsync(userId, ActivityAction.Updated, "Project", project.Id,
+            project.Id, ct: ct);
         await _uow.SaveChangesAsync(ct);
-
-        // TODO Phase 3: log activity here
 
         var workspace = await _uow.Repository<WorkspaceEntity>().GetByIdAsync(project.WorkspaceId, ct);
         project.Workspace = workspace!;
@@ -188,9 +192,9 @@ public class ProjectService : IProjectService
             await CascadeDeleteProjectContentAsync(projectId, ct);
 
         _uow.Repository<ProjectEntity>().Remove(project);
+        await _activityLogger.LogAsync(userId, ActivityAction.Deleted, "Project", projectId,
+            projectId, ct: ct);
         await _uow.SaveChangesAsync(ct);
-
-        // TODO Phase 3: log activity here
     }
 
     public async Task<ProjectMemberDto> AddMemberAsync(Guid userId, Guid projectId, AddProjectMemberDto dto, CancellationToken ct = default)
@@ -212,9 +216,10 @@ public class ProjectService : IProjectService
         };
         member.User = targetUser;
         await _uow.Repository<ProjectMember>().AddAsync(member, ct);
+        await _activityLogger.LogAsync(userId, ActivityAction.MemberAdded, "Project", projectId,
+            projectId, ct: ct);
         await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3: log activity here
         return _mapper.Map<ProjectMemberDto>(member);
     }
 
@@ -227,9 +232,10 @@ public class ProjectService : IProjectService
 
         membership.Role = dto.Role;
         _uow.Repository<ProjectMember>().Update(membership);
+        await _activityLogger.LogAsync(userId, ActivityAction.RoleChanged, "Project", projectId,
+            projectId, ct: ct);
         await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3: log activity here
         var targetUser = await _uow.Users.GetByIdAsync(targetUserId, ct);
         membership.User = targetUser!;
         return _mapper.Map<ProjectMemberDto>(membership);
@@ -259,9 +265,9 @@ public class ProjectService : IProjectService
                 "Kullanıcının açık görevleri var. Önce görevleri başka birine atayın.");
 
         _uow.Repository<ProjectMember>().Remove(membership);
+        await _activityLogger.LogAsync(userId, ActivityAction.MemberRemoved, "Project", projectId,
+            projectId, ct: ct);
         await _uow.SaveChangesAsync(ct);
-
-        // TODO Phase 3: log activity here
     }
 
     // ─── Yardımcı metodlar ────────────────────────────────────────────────

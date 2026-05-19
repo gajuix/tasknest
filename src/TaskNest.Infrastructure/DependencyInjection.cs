@@ -41,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<IInvitationRepository, InvitationRepository>();
         services.AddScoped<IAttachmentRepository, AttachmentRepository>();
         services.AddScoped<ITimeEntryRepository, TimeEntryRepository>();
+        services.AddScoped<IActivityLogRepository, ActivityLogRepository>();
 
         // Blob Storage (Azurite veya Azure)
         services.AddSingleton<IBlobStorageService, AzureBlobStorageService>();

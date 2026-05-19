@@ -1,8 +1,10 @@
 using AutoMapper;
 using FluentAssertions;
 using Moq;
+using TaskNest.Application.Activity;
 using TaskNest.Application.Auth.Mappings;
 using TaskNest.Application.Authorization;
+using TaskNest.Core.Enums;
 using TaskNest.Application.Boards;
 using TaskNest.Application.DTOs.Board;
 using TaskNest.Application.Mappings;
@@ -20,6 +22,7 @@ public class BoardServiceTests
 {
     private readonly Mock<IUnitOfWork> _uow;
     private readonly Mock<IWorkspaceAuthorizationService> _auth;
+    private readonly Mock<IActivityLogger> _activityLogger;
     private readonly IMapper _mapper;
     private readonly BoardService _sut;
 
@@ -32,6 +35,11 @@ public class BoardServiceTests
     {
         _uow = new Mock<IUnitOfWork>();
         _auth = new Mock<IWorkspaceAuthorizationService>();
+        _activityLogger = new Mock<IActivityLogger>();
+        _activityLogger.Setup(a => a.LogAsync(It.IsAny<Guid>(), It.IsAny<ActivityAction>(),
+            It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid?>(),
+            It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .Returns(System.Threading.Tasks.Task.CompletedTask);
 
         _boardRepo = new Mock<IBoardRepository>();
         _boardGenericRepo = new Mock<IGenericRepository<BoardEntity>>();
@@ -57,7 +65,7 @@ public class BoardServiceTests
             cfg.AddProfile<TaskCardMappingProfile>();
         });
         _mapper = config.CreateMapper();
-        _sut = new BoardService(_uow.Object, _auth.Object, _mapper);
+        _sut = new BoardService(_uow.Object, _auth.Object, _mapper, _activityLogger.Object);
     }
 
     // ─── 1: Create happy path ──────────────────────────────────────────────

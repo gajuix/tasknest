@@ -1,9 +1,11 @@
 using AutoMapper;
+using TaskNest.Application.Activity;
 using TaskNest.Application.Authorization;
 using TaskNest.Application.Common;
 using TaskNest.Application.DTOs.List;
 using TaskNest.Application.RealTime;
 using TaskNest.Core.Entities;
+using TaskNest.Core.Enums;
 using TaskNest.Core.Exceptions;
 using TaskNest.Core.Interfaces;
 using BoardEntity = TaskNest.Core.Entities.Board;
@@ -18,17 +20,20 @@ public class ListService : IListService
     private readonly IWorkspaceAuthorizationService _auth;
     private readonly IMapper _mapper;
     private readonly IBoardEventBroadcaster _broadcaster;
+    private readonly IActivityLogger _activityLogger;
 
     public ListService(
         IUnitOfWork uow,
         IWorkspaceAuthorizationService auth,
         IMapper mapper,
-        IBoardEventBroadcaster broadcaster)
+        IBoardEventBroadcaster broadcaster,
+        IActivityLogger activityLogger)
     {
         _uow = uow;
         _auth = auth;
         _mapper = mapper;
         _broadcaster = broadcaster;
+        _activityLogger = activityLogger;
     }
 
     public async Task<ListDto> CreateAsync(Guid userId, CreateListDto dto, CancellationToken ct = default)
@@ -50,6 +55,8 @@ public class ListService : IListService
             WipLimit = dto.WipLimit,
         };
         await _uow.Repository<ListEntity>().AddAsync(list, ct);
+        await _activityLogger.LogAsync(userId, ActivityAction.Created, "List", list.Id,
+            board.ProjectId, ct: ct);
         await _uow.SaveChangesAsync(ct);
 
         var listDto = _mapper.Map<ListDto>(list);
@@ -72,6 +79,8 @@ public class ListService : IListService
         list.Color = dto.Color;
         list.WipLimit = dto.WipLimit;
         _uow.Repository<ListEntity>().Update(list);
+        await _activityLogger.LogAsync(userId, ActivityAction.Updated, "List", list.Id,
+            board.ProjectId, ct: ct);
         await _uow.SaveChangesAsync(ct);
 
         var updatedDto = _mapper.Map<ListDto>(list);
@@ -107,6 +116,8 @@ public class ListService : IListService
 
         var deletedBoardId = list.BoardId;
         _uow.Repository<ListEntity>().Remove(list);
+        await _activityLogger.LogAsync(userId, ActivityAction.Deleted, "List", listId,
+            board.ProjectId, ct: ct);
         await _uow.SaveChangesAsync(ct);
 
         // Phase 3.9: broadcast ListDeleted

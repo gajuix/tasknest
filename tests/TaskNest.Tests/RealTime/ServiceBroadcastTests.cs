@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Moq;
+using TaskNest.Application.Activity;
 using TaskNest.Application.Authorization;
 using TaskNest.Application.Comments;
 using TaskNest.Application.DTOs.Comment;
@@ -28,6 +29,7 @@ public class ServiceBroadcastTests
     private readonly Mock<IUnitOfWork> _uow;
     private readonly Mock<IWorkspaceAuthorizationService> _auth;
     private readonly Mock<IBoardEventBroadcaster> _broadcaster;
+    private readonly Mock<IActivityLogger> _activityLogger;
     private readonly IMapper _mapper;
 
     private readonly Mock<ITaskRepository> _taskRepo;
@@ -43,6 +45,11 @@ public class ServiceBroadcastTests
         _uow = new Mock<IUnitOfWork>();
         _auth = new Mock<IWorkspaceAuthorizationService>();
         _broadcaster = new Mock<IBoardEventBroadcaster>();
+        _activityLogger = new Mock<IActivityLogger>();
+        _activityLogger.Setup(a => a.LogAsync(It.IsAny<Guid>(), It.IsAny<ActivityAction>(),
+            It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid?>(),
+            It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .Returns(System.Threading.Tasks.Task.CompletedTask);
 
         _taskRepo = new Mock<ITaskRepository>();
         _listRepo = new Mock<IListRepository>();
@@ -116,7 +123,8 @@ public class ServiceBroadcastTests
         _taskRepo.Setup(r => r.GetByIdWithDetailsAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(task);
 
-        var sut = new TaskService(_uow.Object, _auth.Object, _mapper, _broadcaster.Object);
+        var sut = new TaskService(_uow.Object, _auth.Object, _mapper, _broadcaster.Object,
+            _activityLogger.Object);
         await sut.CreateAsync(Guid.NewGuid(), new CreateTaskDto(list.Id, "New Task"));
 
         _broadcaster.Verify(b => b.BroadcastTaskCreatedAsync(
@@ -144,7 +152,8 @@ public class ServiceBroadcastTests
         _taskRepo.Setup(r => r.GetByIdWithDetailsAsync(task.Id, It.IsAny<CancellationToken>())).ReturnsAsync(task);
         _userGenericRepo.Setup(r => r.FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<Func<UserEntity, bool>>>(), It.IsAny<CancellationToken>())).ReturnsAsync(owner);
 
-        var sut = new TaskService(_uow.Object, _auth.Object, _mapper, _broadcaster.Object);
+        var sut = new TaskService(_uow.Object, _auth.Object, _mapper, _broadcaster.Object,
+            _activityLogger.Object);
         await sut.MoveAsync(owner.Id, task.Id, new MoveTaskDto(list2.Id));
 
         _broadcaster.Verify(b => b.BroadcastTaskMovedAsync(
@@ -172,7 +181,8 @@ public class ServiceBroadcastTests
         var listGenericRepo = new Mock<IGenericRepository<ListEntity>>();
         _uow.Setup(u => u.Repository<ListEntity>()).Returns(listGenericRepo.Object);
 
-        var sut = new ListService(_uow.Object, _auth.Object, _mapper, _broadcaster.Object);
+        var sut = new ListService(_uow.Object, _auth.Object, _mapper, _broadcaster.Object,
+            _activityLogger.Object);
         await sut.DeleteAsync(Guid.NewGuid(), list.Id, force: false);
 
         _broadcaster.Verify(b => b.BroadcastListDeletedAsync(
@@ -224,7 +234,8 @@ public class ServiceBroadcastTests
         });
         var commentMapper = mapperConfig.CreateMapper();
 
-        var sut = new CommentService(_uow.Object, _auth.Object, commentMapper, _broadcaster.Object);
+        var sut = new CommentService(_uow.Object, _auth.Object, commentMapper, _broadcaster.Object,
+            _activityLogger.Object);
         await sut.CreateAsync(owner.Id, new CreateCommentDto(task.Id, "Test comment"));
 
         _broadcaster.Verify(b => b.BroadcastCommentAddedAsync(

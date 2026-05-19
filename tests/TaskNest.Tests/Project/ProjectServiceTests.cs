@@ -1,8 +1,10 @@
 ﻿using AutoMapper;
 using FluentAssertions;
 using Moq;
+using TaskNest.Application.Activity;
 using TaskNest.Application.Auth.Mappings;
 using TaskNest.Application.Authorization;
+using TaskNest.Core.Enums;
 using TaskNest.Application.DTOs.Project;
 using TaskNest.Application.Mappings;
 using TaskNest.Application.Project;
@@ -22,6 +24,7 @@ public class ProjectServiceTests
 {
     private readonly Mock<IUnitOfWork> _uow;
     private readonly Mock<IWorkspaceAuthorizationService> _auth;
+    private readonly Mock<IActivityLogger> _activityLogger;
     private readonly IMapper _mapper;
     private readonly ProjectService _sut;
 
@@ -40,6 +43,11 @@ public class ProjectServiceTests
     {
         _uow = new Mock<IUnitOfWork>();
         _auth = new Mock<IWorkspaceAuthorizationService>();
+        _activityLogger = new Mock<IActivityLogger>();
+        _activityLogger.Setup(a => a.LogAsync(It.IsAny<Guid>(), It.IsAny<ActivityAction>(),
+            It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid?>(),
+            It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .Returns(System.Threading.Tasks.Task.CompletedTask);
 
         _userRepo = new Mock<IUserRepository>();
         _wsRepo = new Mock<IWorkspaceRepository>();
@@ -76,7 +84,7 @@ public class ProjectServiceTests
         });
         _mapper = config.CreateMapper();
 
-        _sut = new ProjectService(_uow.Object, _auth.Object, _mapper);
+        _sut = new ProjectService(_uow.Object, _auth.Object, _mapper, _activityLogger.Object);
     }
 
     // â”€â”€â”€ Test 1: Create happy path â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€

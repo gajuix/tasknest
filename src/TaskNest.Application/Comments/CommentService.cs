@@ -1,4 +1,5 @@
 using AutoMapper;
+using TaskNest.Application.Activity;
 using TaskNest.Application.Authorization;
 using TaskNest.Application.Common;
 using TaskNest.Application.DTOs.Comment;
@@ -17,17 +18,20 @@ public class CommentService : ICommentService
     private readonly IWorkspaceAuthorizationService _auth;
     private readonly IMapper _mapper;
     private readonly IBoardEventBroadcaster _broadcaster;
+    private readonly IActivityLogger _activityLogger;
 
     public CommentService(
         IUnitOfWork uow,
         IWorkspaceAuthorizationService auth,
         IMapper mapper,
-        IBoardEventBroadcaster broadcaster)
+        IBoardEventBroadcaster broadcaster,
+        IActivityLogger activityLogger)
     {
         _uow = uow;
         _auth = auth;
         _mapper = mapper;
         _broadcaster = broadcaster;
+        _activityLogger = activityLogger;
     }
 
     /// <summary>
@@ -86,6 +90,8 @@ public class CommentService : ICommentService
             }
         }
 
+        await _activityLogger.LogAsync(userId, ActivityAction.CommentAdded, "Comment", comment.Id,
+            task.ProjectId, ct: ct);
         await _uow.SaveChangesAsync(ct);
 
         // Author bilgisini manuel set et (include olmadığı için)
@@ -97,7 +103,6 @@ public class CommentService : ICommentService
         if (commentList is not null)
             await _broadcaster.BroadcastCommentAddedAsync(commentList.BoardId, commentDto, ct);
 
-        // TODO Phase 3.11 (DUR 11): log Activity.CommentAdded
         return commentDto;
     }
 
@@ -150,10 +155,13 @@ public class CommentService : ICommentService
             await _auth.EnsureCanManageProjectAsync(userId, task.ProjectId, ct);
         }
 
+        var commentTaskId = comment.TaskItemId;
         _uow.Repository<Comment>().Remove(comment);
-        await _uow.SaveChangesAsync(ct);
 
-        // TODO Phase 3.9: CommentDeleted broadcast — Phase 4'te eklenecek (scope dışı)
-        // TODO Phase 3.11 (DUR 11): log Activity.CommentDeleted
+        // Task'ı yeniden çek (soft-delete sonrası ProjectId'ye erişim için)
+        var commentTask = await _uow.Repository<TaskItemEntity>().GetByIdAsync(commentTaskId, ct);
+        await _activityLogger.LogAsync(userId, ActivityAction.CommentDeleted, "Comment", comment.Id,
+            commentTask?.ProjectId, ct: ct);
+        await _uow.SaveChangesAsync(ct);
     }
 }

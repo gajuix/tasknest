@@ -1,6 +1,7 @@
 using System.Reflection;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using TaskNest.Application.Activity;
 using TaskNest.Application.Attachments;
 using TaskNest.Application.Auth;
 using TaskNest.Application.Authorization;
@@ -9,6 +10,7 @@ using TaskNest.Application.Boards;
 using TaskNest.Application.TimeEntries;
 using TaskNest.Application.Labels;
 using TaskNest.Application.Lists;
+using TaskNest.Application.Notifications;
 using TaskNest.Application.Project;
 using TaskNest.Application.Comments;
 using TaskNest.Application.Subtasks;
@@ -60,6 +62,11 @@ public static class DependencyInjection
         // Phase 3 (DUR 10) servisleri
         services.AddScoped<IAttachmentService, AttachmentService>();
         services.AddScoped<ITimeEntryService, TimeEntryService>();
+
+        // Phase 3 (DUR 11) servisleri
+        services.AddScoped<IActivityLogger, ActivityLogger>();
+        services.AddScoped<IActivityService, ActivityService>();
+        services.AddScoped<INotificationService, NotificationService>();
 
         return services;
     }
