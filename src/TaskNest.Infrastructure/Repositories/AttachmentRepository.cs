@@ -16,4 +16,13 @@ public class AttachmentRepository : GenericRepository<Attachment>, IAttachmentRe
             .OrderByDescending(a => a.CreatedAt)
             .ToListAsync(ct);
     }
+
+    public async Task<IReadOnlyList<Attachment>> GetExpiredSoftDeletedAsync(
+        DateTime cutoff, CancellationToken ct = default)
+    {
+        return await _context.Attachments
+            .IgnoreQueryFilters()
+            .Where(a => a.IsDeleted && a.DeletedAt.HasValue && a.DeletedAt < cutoff)
+            .ToListAsync(ct);
+    }
 }

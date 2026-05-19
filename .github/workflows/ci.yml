@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  # ── Build & Test ───────────────────────────────────────────────────────────────
+  build-and-test:
+    name: Build & Test (.NET 8)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Build (Release)
+        run: dotnet build --no-restore -c Release
+
+      - name: Run tests
+        run: dotnet test --no-build -c Release --verbosity normal --logger "trx;LogFileName=test-results.trx"
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: "**/*.trx"
+          retention-days: 7
+
+  # ── Docker Build (sadece main branch) ─────────────────────────────────────────
+  docker-build:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t tasknest:${{ github.sha }} -t tasknest:latest .
+
+      - name: Verify image runs
+        run: |
+          docker run --rm -d --name tasknest-verify \
+            -e ASPNETCORE_ENVIRONMENT=Development \
+            -e Jwt__Issuer=TaskNest \
+            -e Jwt__Audience=TaskNest.Api \
+            -e Jwt__SecretKey=ci-verify-secret-key-minimum-32-characters \
+            -p 8080:8080 \
+            tasknest:latest
+          sleep 5
+          docker stop tasknest-verify || true

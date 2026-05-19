@@ -6,6 +6,7 @@
 
 **"Build less. Ship faster. Never lose a task."**
 
+[![CI](https://github.com/emirkaanyapici/tasknest/actions/workflows/ci.yml/badge.svg)](https://github.com/emirkaanyapici/tasknest/actions/workflows/ci.yml)
 ![.NET](https://img.shields.io/badge/.NET_8-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)
 ![Angular](https://img.shields.io/badge/Angular_18-DD0031?style=for-the-badge&logo=angular&logoColor=white)
 ![SQL Server](https://img.shields.io/badge/SQL_Server-CC2927?style=for-the-badge&logo=microsoft-sql-server&logoColor=white)

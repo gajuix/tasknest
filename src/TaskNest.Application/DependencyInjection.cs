@@ -2,6 +2,7 @@ using System.Reflection;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using TaskNest.Application.Activity;
+using TaskNest.Application.BackgroundJobs;
 using TaskNest.Application.Attachments;
 using TaskNest.Application.Auth;
 using TaskNest.Application.Authorization;
@@ -67,6 +68,11 @@ public static class DependencyInjection
         services.AddScoped<IActivityLogger, ActivityLogger>();
         services.AddScoped<IActivityService, ActivityService>();
         services.AddScoped<INotificationService, NotificationService>();
+
+        // Phase 4 (DUR 12) — Hangfire background job servisleri
+        services.AddScoped<ITaskDueReminderService, TaskDueReminderService>();
+        services.AddScoped<IRefreshTokenCleanupService, RefreshTokenCleanupService>();
+        services.AddScoped<IAttachmentCleanupService, AttachmentCleanupService>();
 
         return services;
     }

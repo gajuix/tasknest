@@ -1,0 +1,14 @@
+**/.git
+**/.vs
+**/.vscode
+**/bin
+**/obj
+**/node_modules
+**/*.user
+**/*.suo
+**/TestResults
+.env
+.env.*
+**/appsettings.Development.json
+**/appsettings.Testing.json
+**/Thumbs.db
