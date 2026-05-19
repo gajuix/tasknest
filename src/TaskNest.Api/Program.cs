@@ -248,21 +248,29 @@ try
             DashboardTitle = "TaskNest — Hangfire Dashboard",
         });
 
-        // Recurring job'ları kaydet
-        RecurringJob.AddOrUpdate<TaskDueReminderJob>(
-            "task-due-reminder",
-            job => job.ExecuteAsync(),
-            "0 8 * * *"); // Her gün 08:00 UTC
+        // Recurring job'ları kaydet — Hangfire storage hazır değilse uyarı loguyla atla
+        try
+        {
+            RecurringJob.AddOrUpdate<TaskDueReminderJob>(
+                "task-due-reminder",
+                job => job.ExecuteAsync(),
+                "0 8 * * *"); // Her gün 08:00 UTC
 
-        RecurringJob.AddOrUpdate<RefreshTokenCleanupJob>(
-            "refresh-token-cleanup",
-            job => job.ExecuteAsync(),
-            "0 3 * * *"); // Her gün 03:00 UTC
+            RecurringJob.AddOrUpdate<RefreshTokenCleanupJob>(
+                "refresh-token-cleanup",
+                job => job.ExecuteAsync(),
+                "0 3 * * *"); // Her gün 03:00 UTC
 
-        RecurringJob.AddOrUpdate<AttachmentBlobCleanupJob>(
-            "attachment-blob-cleanup",
-            job => job.ExecuteAsync(),
-            "0 4 * * *"); // Her gün 04:00 UTC
+            RecurringJob.AddOrUpdate<AttachmentBlobCleanupJob>(
+                "attachment-blob-cleanup",
+                job => job.ExecuteAsync(),
+                "0 4 * * *"); // Her gün 04:00 UTC
+        }
+        catch (Exception ex)
+        {
+            var logger = app.Services.GetRequiredService<ILogger<Program>>();
+            logger.LogWarning(ex, "Hangfire recurring job kaydı başarısız — uygulama çalışmaya devam ediyor.");
+        }
     }
 
     // ─── Endpoints ──────────────────────────────────────────────────────────
