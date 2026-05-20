@@ -1,0 +1,47 @@
+// ─── Angular Material Overrides ───────────────────────────────────────────────
+// Material'ın varsayılan stillerini design token'larla override eder.
+// Material CDK behavior korunur, görsel stil bizim belirlediğimiz.
+
+// Dialog container
+.mat-mdc-dialog-container {
+  --mdc-dialog-container-shape: var(--radius-lg) !important;
+
+  .mat-mdc-dialog-surface {
+    padding: 0 !important;
+    box-shadow: var(--shadow-lg) !important;
+  }
+}
+
+// Snackbar (toast için kullanmıyoruz, kendi ToastService var)
+.mat-mdc-snack-bar-container {
+  border-radius: var(--radius-md) !important;
+}
+
+// Tooltip
+.mat-mdc-tooltip {
+  font-size: 12px !important;
+  padding: 4px 8px !important;
+  border-radius: var(--radius-sm) !important;
+}
+
+// CDK Drag-drop placeholder
+.cdk-drag-preview {
+  box-shadow: var(--shadow-lg) !important;
+  border-radius: var(--radius-md) !important;
+  opacity: 0.95;
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.3;
+  background: var(--bg-muted) !important;
+  border: 2px dashed var(--border-strong) !important;
+}
+
+.cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) {
+  transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+// CDK Overlay backdrop
+.cdk-overlay-dark-backdrop {
+  background: var(--bg-overlay) !important;
+}

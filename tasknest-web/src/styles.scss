@@ -1,0 +1,65 @@
+// ─── Global Styles — TaskNest ─────────────────────────────────────────────────
+// @use kuralları diğer her şeyden önce gelir (Sass zorunluluğu)
+
+// Design tokens (CSS variables)
+@use 'styles/tokens';
+
+// Angular Material — prebuilt tema (CDK behavior için)
+@use '@angular/material/prebuilt-themes/azure-blue';
+
+// Material override'ları
+@use 'styles/material-overrides';
+
+// Shared component classes
+@use 'styles/components';
+
+// Utility classes
+@use 'styles/utilities';
+
+// ── Reset + Base ──────────────────────────────────────────────────────────────
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 0;
+  background: var(--accent);
+  color: var(--text-inverse);
+  padding: 8px 16px;
+  border-radius: 0 0 var(--radius-md) 0;
+  z-index: 100;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+
+  &:focus { top: 0; }
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 3px;
+}
