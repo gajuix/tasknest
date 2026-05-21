@@ -461,7 +461,7 @@ export class TaskDetailDialogComponent implements OnInit {
     if (!t || !this.titleDraft.trim() || this.titleDraft === t.title) {
       this.editingTitle.set(false); return;
     }
-    this.patch({ title: this.titleDraft.trim(), description: t.description ?? '', priority: t.priority, dueDate: t.dueDate, estimatedMinutes: t.estimatedMinutes });
+    this.patch({ title: this.titleDraft.trim(), description: t.description ?? '', priority: t.priority, dueDate: this.toUtcIso(t.dueDate), estimatedMinutes: t.estimatedMinutes });
     this.editingTitle.set(false);
   }
 
@@ -476,7 +476,7 @@ export class TaskDetailDialogComponent implements OnInit {
     const t = this.task();
     if (!t) { this.editingDesc.set(false); return; }
     if (this.descDraft !== (t.description ?? '')) {
-      this.patch({ title: t.title, description: this.descDraft, priority: t.priority, dueDate: t.dueDate, estimatedMinutes: t.estimatedMinutes });
+      this.patch({ title: t.title, description: this.descDraft, priority: t.priority, dueDate: this.toUtcIso(t.dueDate), estimatedMinutes: t.estimatedMinutes });
     }
     this.editingDesc.set(false);
   }
@@ -486,17 +486,17 @@ export class TaskDetailDialogComponent implements OnInit {
   protected onPriorityChange(e: Event): void {
     const t = this.task();
     if (!t) return;
-    // Bug 3b: 'Urgent' (backend) ↔ 'Kritik' (UI)
     const priority = (e.target as HTMLSelectElement).value as TaskPriority;
-    this.patch({ title: t.title, description: t.description ?? '', priority, dueDate: t.dueDate, estimatedMinutes: t.estimatedMinutes });
+    // normalizeToUtc: mevcut dueDate'i UTC'ye normalize et (validator reddedince priority de kaybolur)
+    this.patch({ title: t.title, description: t.description ?? '', priority, dueDate: this.toUtcIso(t.dueDate), estimatedMinutes: t.estimatedMinutes });
   }
 
   protected onDueDateChange(e: Event): void {
     const t = this.task();
     if (!t) return;
     const val = (e.target as HTMLInputElement).value;
-    // Bug 2: toISOString() her zaman UTC ("Z" suffix) döner
-    const dueDate = val ? new Date(val).toISOString() : undefined;
+    // ISO date string (YYYY-MM-DD) UTC midnight olarak parse edilir → toISOString() → "...Z"
+    const dueDate = val ? this.toUtcIso(val) : undefined;
     this.patch({ title: t.title, description: t.description ?? '', priority: t.priority, dueDate, estimatedMinutes: t.estimatedMinutes });
   }
 
@@ -529,6 +529,13 @@ export class TaskDetailDialogComponent implements OnInit {
   }
 
   // ── Helpers ──────────────────────────────────────────────────────────────
+
+  /** Herhangi bir tarih string'ini UTC ISO 8601 formatına dönüştürür ("...Z" suffix). */
+  private toUtcIso(date: string | null | undefined): string | undefined {
+    if (!date) return undefined;
+    const d = new Date(date);
+    return isNaN(d.getTime()) ? undefined : d.toISOString();
+  }
 
   private patch(dto: UpdateTaskDto): void {
     this.http
