@@ -3,6 +3,7 @@
 // JSON camelCase → TypeScript camelCase (ASP.NET Core varsayılan serializasyonu).
 
 import { ActivityAction, MembershipRole, NotificationType, ProjectStatus, TaskPriority, TenantRole } from './enums';
+export type { PagedResult } from './paged-result';
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
 
@@ -14,10 +15,10 @@ export interface LoginRequest {
 export interface RegisterTenantRequest {
   companyName: string;
   slug: string;
-  email: string;
-  password: string;
-  firstName: string;
-  lastName: string;
+  ownerEmail: string;
+  ownerPassword: string;
+  ownerFirstName: string;
+  ownerLastName: string;
 }
 
 export interface AcceptInvitationRequest {
@@ -151,6 +152,30 @@ export interface UpdateWorkspaceDto {
   name: string;
   description?: string;
   color?: string;
+}
+
+export interface AddWorkspaceMemberDto {
+  userId: string;
+  role: MembershipRole;
+}
+
+export interface AddProjectMemberDto {
+  userId: string;
+  role: MembershipRole;
+}
+
+export interface UpdateMemberRoleDto {
+  role: MembershipRole;
+}
+
+export interface UpdateProjectDto {
+  name: string;
+  description?: string;
+  color?: string;
+  icon?: string;
+  status: ProjectStatus;
+  startDate?: string;
+  endDate?: string;
 }
 
 // ── Project ───────────────────────────────────────────────────────────────────
@@ -404,6 +429,14 @@ export interface ActivityLogDto {
   contextWorkspaceId?: string;
   metadataJson?: string;
   createdAt: string;
+}
+
+// ── Board ─────────────────────────────────────────────────────────────────────
+
+export interface CreateBoardDto {
+  projectId: string;
+  name: string;
+  description?: string | null;
 }
 
 // ── SignalR Events ────────────────────────────────────────────────────────────

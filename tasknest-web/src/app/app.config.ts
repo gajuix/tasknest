@@ -1,12 +1,14 @@
 import {
   APP_INITIALIZER,
   ApplicationConfig,
+  importProvidersFrom,
   provideBrowserGlobalErrorListeners,
   provideZoneChangeDetection,
 } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
+import { MatDialogModule } from '@angular/material/dialog';
 import { catchError, of } from 'rxjs';
 
 import { routes } from './app.routes';
@@ -21,6 +23,7 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes, withComponentInputBinding()),
     provideAnimations(),
+    importProvidersFrom(MatDialogModule),
     provideHttpClient(
       withInterceptors([authInterceptor, errorHandlerInterceptor])
     ),

@@ -1,5 +1,5 @@
 export const environment = {
   production: false,
-  apiBaseUrl: 'http://localhost:5000',
-  signalRHubUrl: 'http://localhost:5000/hubs/board',
+  apiBaseUrl: 'http://localhost:5001',
+  signalRHubUrl: 'http://localhost:5001/hubs/board',
 };

@@ -32,6 +32,10 @@ export const errorHandlerInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => error.error ?? error);
       }
 
+      if (status === 409) {
+        return throwError(() => error.error ?? error);
+      }
+
       if (status === 403) {
         toast.error('Bu işlem için yetkiniz yok.');
         return throwError(() => error.error ?? error);

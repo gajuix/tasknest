@@ -1,41 +1,267 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy, Component, DestroyRef,
+  OnInit, inject, signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { forkJoin, of, catchError } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
 import { CurrentUserService } from '../../../core/current-user/current-user.service';
-import { AsyncPipe } from '@angular/common';
+import { ApiConfig } from '../../../core/http/api-config';
+import { WorkspacesService } from '../../workspaces/workspaces.service';
+import { AvatarComponent } from '../../../shared/components/avatar/avatar.component';
+import { TimeAgoPipe } from '../../../shared/pipes/time-ago.pipe';
+import { TaskDto, ActivityLogDto, PagedResult } from '../../../shared/types/api-types';
 
-/** Dashboard placeholder — DUR 14'te içerik doldurulacak. */
 @Component({
   selector: 'tn-dashboard-page',
   standalone: true,
-  imports: [AsyncPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, AvatarComponent, TimeAgoPipe],
   template: `
-    <div class="page-header">
-      <div>
-        <h1 class="page-title">
-          @if (currentUser.user$ | async; as user) {
-            Merhaba, {{ user.firstName }}
-          } @else {
-            Gösterge Paneli
-          }
-        </h1>
-        <p class="page-subtitle">Hoş geldin. Workspace ve projeler DUR 14'te gelecek.</p>
+    <!-- Page Header -->
+    <div style="margin-bottom: var(--space-6);">
+      @if (currentUser()) {
+        <h1 class="page-title">Merhaba, {{ currentUser()!.firstName }}</h1>
+      }
+      <p class="page-subtitle">{{ todayLabel }}</p>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-value">{{ openTaskCount() }}</div>
+        <div class="stat-label">Açık Görevlerim</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ upcomingCount() }}</div>
+        <div class="stat-label">Yaklaşan (7 gün)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ workspaceCount() }}</div>
+        <div class="stat-label">Çalışma Alanı</div>
       </div>
     </div>
 
-    <div class="empty-state" style="margin-top: 40px;">
-      <div class="empty-state-icon">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round"
-            d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
-        </svg>
+    <!-- Content Grid -->
+    <div class="content-grid">
+      <!-- Son Görevlerim -->
+      <div>
+        <div class="section-header">
+          <h2 class="section-title">Son Görevlerim</h2>
+          <a routerLink="/tasks/my" class="link" style="font-size: 13px;">Tümünü gör →</a>
+        </div>
+
+        @if (tasksLoading()) {
+          @for (_ of [1,2,3,4,5]; track $index) {
+            <div class="skeleton task-skeleton"></div>
+          }
+        } @else if (!recentTasks().length) {
+          <p style="color: var(--text-tertiary); font-size: 14px; padding: 16px 0;">
+            Atanmış görevin yok.
+          </p>
+        } @else {
+          <div class="task-list">
+            @for (task of recentTasks(); track task.id) {
+              <div class="task-row">
+                <div class="task-info">
+                  <span class="task-title">{{ task.title }}</span>
+                  @if (task.dueDate) {
+                    <span class="task-due" [class.overdue]="isOverdue(task.dueDate)">
+                      {{ task.dueDate | timeAgo }}
+                    </span>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
       </div>
-      <h3 class="empty-state-title">Workspace ve projeler hazırlanıyor</h3>
-      <p class="empty-state-description">
-        Auth flow tamamlandı. Sonraki aşamada workspace, proje ve board'lar eklenecek.
-      </p>
+
+      <!-- Yakın Aktivite -->
+      <div>
+        <div class="section-header">
+          <h2 class="section-title">Yakın Aktivite</h2>
+        </div>
+
+        @if (activityLoading()) {
+          @for (_ of [1,2,3,4,5]; track $index) {
+            <div class="skeleton activity-skeleton"></div>
+          }
+        } @else if (!activities().length) {
+          <p style="color: var(--text-tertiary); font-size: 14px; padding: 16px 0;">
+            Henüz aktivite yok.
+          </p>
+        } @else {
+          <div class="activity-list">
+            @for (a of activities(); track a.id) {
+              <div class="activity-row">
+                <tn-avatar
+                  [user]="{ firstName: a.actorFirstName, lastName: a.actorLastName, avatarUrl: a.actorAvatarUrl }"
+                  [size]="28"
+                />
+                <div class="activity-body">
+                  <span class="activity-text">
+                    <strong>{{ a.actorFirstName }} {{ a.actorLastName }}</strong>
+                    {{ actionLabel(a.action) }}
+                    <em>{{ a.entityType }}</em>
+                  </span>
+                  <span class="activity-time">{{ a.createdAt | timeAgo }}</span>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
     </div>
   `,
+  styles: [`
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-4);
+      margin-bottom: var(--space-8);
+    }
+
+    .stat-card {
+      padding: var(--space-5);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+    }
+
+    .stat-value {
+      font-size: var(--text-3xl);
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+      line-height: 1;
+      margin-bottom: var(--space-1);
+    }
+
+    .stat-label { font-size: 13px; color: var(--text-secondary); }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-8);
+    }
+
+    @media (max-width: 768px) { .content-grid { grid-template-columns: 1fr; } }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: var(--space-3);
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    /* Tasks */
+    .task-list { display: flex; flex-direction: column; gap: 2px; }
+
+    .task-row {
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-md);
+      transition: background 120ms;
+      &:hover { background: var(--bg-subtle); }
+    }
+
+    .task-info { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .task-title { font-size: 13px; color: var(--text-primary); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .task-due { font-size: 12px; color: var(--text-tertiary); flex-shrink: 0; }
+    .task-due.overdue { color: var(--danger); }
+
+    .task-skeleton { height: 36px; margin-bottom: 2px; }
+
+    /* Activity */
+    .activity-list { display: flex; flex-direction: column; gap: var(--space-3); }
+
+    .activity-row { display: flex; align-items: flex-start; gap: var(--space-2); }
+
+    .activity-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+    .activity-text { font-size: 13px; color: var(--text-primary); line-height: 1.4; }
+
+    .activity-time { font-size: 11px; color: var(--text-tertiary); }
+
+    .activity-skeleton { height: 44px; margin-bottom: 4px; }
+  `],
 })
-export class DashboardPage {
-  protected readonly currentUser = inject(CurrentUserService);
+export class DashboardPage implements OnInit {
+  private currentUserSvc    = inject(CurrentUserService);
+  private workspacesService = inject(WorkspacesService);
+  private http              = inject(HttpClient);
+  private api               = inject(ApiConfig);
+  private destroyRef        = inject(DestroyRef);
+
+  protected currentUser    = signal<import('../../../shared/types/api-types').UserInfo | null>(null);
+  protected recentTasks    = signal<TaskDto[]>([]);
+  protected activities     = signal<ActivityLogDto[]>([]);
+  protected openTaskCount  = signal(0);
+  protected upcomingCount  = signal(0);
+  protected workspaceCount = signal(0);
+  protected tasksLoading   = signal(true);
+  protected activityLoading = signal(true);
+
+  readonly todayLabel = new Date().toLocaleDateString('tr-TR', {
+    weekday: 'long', day: 'numeric', month: 'long',
+  });
+
+  ngOnInit(): void {
+    this.currentUserSvc.user$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(u => {
+      this.currentUser.set(u);
+      if (u) this.loadData(u.id);
+    });
+
+    this.workspacesService.workspaces$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(list => {
+      this.workspaceCount.set(list.length);
+    });
+  }
+
+  private loadData(userId: string): void {
+    const now = new Date();
+    const in7Days = new Date(now.getTime() + 7 * 24 * 3600 * 1000).toISOString();
+
+    forkJoin({
+      tasks: this.http.get<PagedResult<TaskDto>>(
+        `${this.api.baseUrl}/api/tasks/my-tasks?status=open&pageSize=5`
+      ).pipe(catchError(() => of({ items: [], totalCount: 0, page: 1, pageSize: 5, totalPages: 0 }))),
+      activity: this.http.get<PagedResult<ActivityLogDto>>(
+        `${this.api.baseUrl}/api/activity/by-user/${userId}?pageSize=10`
+      ).pipe(catchError(() => of({ items: [], totalCount: 0, page: 1, pageSize: 10, totalPages: 0 }))),
+    }).pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ tasks, activity }) => {
+        this.recentTasks.set(tasks.items);
+        this.openTaskCount.set(tasks.totalCount);
+        this.activities.set(activity.items);
+
+        const upcoming = tasks.items.filter(t =>
+          t.dueDate && new Date(t.dueDate) <= new Date(in7Days)
+        ).length;
+        this.upcomingCount.set(upcoming);
+
+        this.tasksLoading.set(false);
+        this.activityLoading.set(false);
+      });
+  }
+
+  protected isOverdue(dueDate: string): boolean {
+    return new Date(dueDate) < new Date();
+  }
+
+  protected actionLabel(action: string): string {
+    const map: Record<string, string> = {
+      Created: 'oluşturdu', Updated: 'güncelledi', Deleted: 'sildi',
+      Completed: 'tamamladı', Moved: 'taşıdı', Assigned: 'atadı',
+      CommentAdded: 'yorum ekledi', CommentDeleted: 'yorumu sildi',
+      LabelAdded: 'etiket ekledi', LabelRemoved: 'etiketi kaldırdı',
+    };
+    return map[action] ?? action.toLowerCase();
+  }
 }

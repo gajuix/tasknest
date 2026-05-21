@@ -1,23 +1,60 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/auth/auth.guard';
+import { authGuard, redirectIfAuthenticated } from './core/auth/auth.guard';
+import { roleGuard } from './core/auth/role.guard';
 
 export const routes: Routes = [
-  // Auth sayfaları — giriş yapmış kullanıcıyı dashboard'a yönlendirir
+  // Auth sayfaları — token varsa dashboard'a redirect
   {
     path: 'auth',
-    loadChildren: () =>
-      import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES),
+    loadChildren: () => import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES),
   },
 
-  // Authenticated area — DUR 14'te app-shell layout eklenir
+  // Authenticated area — AppShell layout
   {
-    path: 'dashboard',
-    canActivate: [authGuard],
+    path: '',
     loadComponent: () =>
-      import('./features/dashboard/pages/dashboard.page').then(m => m.DashboardPage),
+      import('./layouts/app-shell/app-shell.component').then(m => m.AppShellComponent),
+    canActivate: [authGuard],
+    children: [
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./features/dashboard/pages/dashboard.page').then(m => m.DashboardPage),
+      },
+      {
+        path: 'workspaces',
+        loadChildren: () =>
+          import('./features/workspaces/workspaces.routes').then(m => m.WORKSPACE_ROUTES),
+      },
+      {
+        path: 'projects',
+        loadChildren: () =>
+          import('./features/projects/projects.routes').then(m => m.PROJECT_ROUTES),
+      },
+      {
+        path: 'tasks/my',
+        loadComponent: () =>
+          import('./features/tasks/pages/my-tasks.page').then(m => m.MyTasksPage),
+      },
+      {
+        path: 'notifications',
+        loadComponent: () =>
+          import('./features/notifications/pages/notifications.page').then(m => m.NotificationsPage),
+      },
+      {
+        path: 'members',
+        loadComponent: () =>
+          import('./features/members/pages/members-list.page').then(m => m.MembersListPage),
+        canActivate: [roleGuard(['Owner', 'Admin'])],
+      },
+      {
+        path: 'settings',
+        loadComponent: () =>
+          import('./features/settings/pages/settings.page').then(m => m.SettingsPage),
+      },
+    ],
   },
 
-  // Varsayılan yönlendirmeler
-  { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   { path: '**', redirectTo: 'dashboard' },
 ];

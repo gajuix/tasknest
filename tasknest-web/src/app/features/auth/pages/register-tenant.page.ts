@@ -13,7 +13,6 @@ import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 
-/** Türkçe karakterleri normalleştirir ve slug üretir. */
 function toSlug(input: string): string {
   return input
     .toLowerCase()
@@ -55,9 +54,7 @@ function toSlug(input: string): string {
         <div class="form-group">
           <label class="input-label" for="slug">
             URL tanımlayıcı
-            <span class="input-helper" style="display:inline; margin-left:4px;">
-              (otomatik oluşturuldu)
-            </span>
+            <span class="input-helper" style="display:inline; margin-left:4px;">(otomatik)</span>
           </label>
           <input
             id="slug"
@@ -68,70 +65,70 @@ function toSlug(input: string): string {
             placeholder="acme-yazilim"
           />
           @if (isInvalid('slug')) {
-            <p class="input-error">Tanımlayıcı yalnızca küçük harf, rakam ve tire içerebilir.</p>
+            <p class="input-error">Yalnızca küçük harf, rakam ve tire içerebilir.</p>
           }
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
           <div class="form-group">
-            <label class="input-label" for="firstName">Ad</label>
+            <label class="input-label" for="ownerFirstName">Ad</label>
             <input
-              id="firstName"
+              id="ownerFirstName"
               type="text"
               class="input"
-              [class.has-error]="isInvalid('firstName')"
-              formControlName="firstName"
+              [class.has-error]="isInvalid('ownerFirstName')"
+              formControlName="ownerFirstName"
               placeholder="Ada"
             />
-            @if (isInvalid('firstName')) {
+            @if (isInvalid('ownerFirstName')) {
               <p class="input-error">Zorunlu.</p>
             }
           </div>
           <div class="form-group">
-            <label class="input-label" for="lastName">Soyad</label>
+            <label class="input-label" for="ownerLastName">Soyad</label>
             <input
-              id="lastName"
+              id="ownerLastName"
               type="text"
               class="input"
-              [class.has-error]="isInvalid('lastName')"
-              formControlName="lastName"
+              [class.has-error]="isInvalid('ownerLastName')"
+              formControlName="ownerLastName"
               placeholder="Lovelace"
             />
-            @if (isInvalid('lastName')) {
+            @if (isInvalid('ownerLastName')) {
               <p class="input-error">Zorunlu.</p>
             }
           </div>
         </div>
 
         <div class="form-group">
-          <label class="input-label" for="email">E-posta</label>
+          <label class="input-label" for="ownerEmail">E-posta</label>
           <input
-            id="email"
+            id="ownerEmail"
             type="email"
             class="input"
-            [class.has-error]="isInvalid('email')"
-            formControlName="email"
+            [class.has-error]="isInvalid('ownerEmail')"
+            formControlName="ownerEmail"
             autocomplete="email"
             placeholder="ornek@sirket.com"
           />
-          @if (isInvalid('email')) {
+          @if (isInvalid('ownerEmail')) {
             <p class="input-error">Geçerli bir e-posta giriniz.</p>
           }
         </div>
 
         <div class="form-group">
-          <label class="input-label" for="password">Parola</label>
+          <label class="input-label" for="ownerPassword">Parola</label>
           <input
-            id="password"
+            id="ownerPassword"
             type="password"
             class="input"
-            [class.has-error]="isInvalid('password')"
-            formControlName="password"
+            [class.has-error]="isInvalid('ownerPassword')"
+            formControlName="ownerPassword"
             autocomplete="new-password"
-            placeholder="En az 8 karakter"
+            placeholder="En az 8 karakter, büyük/küçük harf + rakam"
           />
-          @if (isInvalid('password')) {
-            <p class="input-error">Parola en az 8 karakter olmalıdır.</p>
+          @if (isInvalid('ownerPassword')) {
+            <p class="input-error">En az 8 karakter, büyük/küçük harf ve rakam içermelidir.</p>
           }
         </div>
 
@@ -165,16 +162,15 @@ export class RegisterTenantPage {
   readonly serverError = signal<string | null>(null);
 
   readonly form = this.fb.nonNullable.group({
-    companyName: ['', [Validators.required, Validators.minLength(2)]],
-    slug:        ['', [Validators.required, Validators.pattern(/^[a-z0-9-]+$/)]],
-    firstName:   ['', [Validators.required, Validators.minLength(2)]],
-    lastName:    ['', [Validators.required, Validators.minLength(2)]],
-    email:       ['', [Validators.required, Validators.email]],
-    password:    ['', [Validators.required, Validators.minLength(8)]],
+    companyName:    ['', [Validators.required, Validators.minLength(2)]],
+    slug:           ['', [Validators.required, Validators.pattern(/^[a-z0-9-]+$/)]],
+    ownerFirstName: ['', [Validators.required, Validators.minLength(2)]],
+    ownerLastName:  ['', [Validators.required, Validators.minLength(2)]],
+    ownerEmail:     ['', [Validators.required, Validators.email]],
+    ownerPassword:  ['', [Validators.required, Validators.minLength(8)]],
   });
 
   constructor() {
-    // companyName değiştikçe slug otomatik güncellenir
     this.form.controls.companyName.valueChanges.subscribe(name => {
       if (name) {
         this.form.controls.slug.setValue(toSlug(name), { emitEvent: false });
@@ -200,14 +196,23 @@ export class RegisterTenantPage {
       .registerTenant(this.form.getRawValue())
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next:  () => this.router.navigate(['/dashboard']),
+        next: () => this.router.navigate(['/dashboard']),
         error: (err: any) => {
-          if (err?.errors?.slug) {
-            this.form.controls.slug.setErrors({ backend: err.errors.slug[0] });
-          } else if (err?.errors?.email) {
-            this.form.controls.email.setErrors({ backend: err.errors.email[0] });
+          // Backend validation hatalarını form alanlarına yansıt
+          if (err?.errors) {
+            const errors = err.errors as Record<string, string[]>;
+            for (const [key, messages] of Object.entries(errors)) {
+              const fieldKey = key.charAt(0).toLowerCase() + key.slice(1);
+              const ctrl = (this.form.controls as Record<string, any>)[fieldKey];
+              if (ctrl) {
+                ctrl.setErrors({ backend: messages[0] });
+              }
+            }
+            this.serverError.set('Lütfen formdaki hataları düzeltin.');
           } else {
-            this.serverError.set(err?.message ?? 'Kayıt oluşturulamadı. Tekrar deneyin.');
+            // err hem parsed body (errorCode/message) hem de HttpErrorResponse olabilir
+            const msg = err?.message ?? err?.error?.message ?? 'Kayıt oluşturulamadı. Tekrar deneyin.';
+            this.serverError.set(msg);
           }
         },
       });
