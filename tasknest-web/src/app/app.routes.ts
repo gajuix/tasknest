@@ -43,6 +43,11 @@ export const routes: Routes = [
           import('./features/tasks/pages/my-tasks.page').then(m => m.MyTasksPage),
       },
       {
+        path: 'tasks/:taskId',
+        loadComponent: () =>
+          import('./features/tasks/pages/task-detail.page').then(m => m.TaskDetailPage),
+      },
+      {
         path: 'notifications',
         loadComponent: () =>
           import('./features/notifications/pages/notifications.page').then(m => m.NotificationsPage),

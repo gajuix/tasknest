@@ -444,6 +444,15 @@ export interface UpdateBoardDto {
   description?: string | null;
 }
 
+export interface CreateSubtaskDto { taskItemId: string; title: string; }
+export interface UpdateSubtaskDto { title: string; }
+export interface CompleteSubtaskDto { isCompleted: boolean; }
+export interface UpdateCommentDto { body: string; }
+export interface AttachmentUploadResponseDto {
+  id: string; fileName: string; contentType: string; sizeBytes: number; downloadUrl: string;
+}
+export interface NotificationUnreadCountDto { count: number; }
+
 export interface CreateListDto {
   boardId: string;
   name: string;

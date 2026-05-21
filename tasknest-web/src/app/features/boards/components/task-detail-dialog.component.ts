@@ -1,0 +1,525 @@
+import {
+  ChangeDetectionStrategy, Component, DestroyRef, OnInit,
+  inject, signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { HttpClient } from '@angular/common/http';
+import { finalize } from 'rxjs';
+import { LucideX, LucideUser, LucideCalendar, LucideSend } from '@lucide/angular';
+import { AvatarComponent } from '../../../shared/components/avatar/avatar.component';
+import { TimeAgoPipe } from '../../../shared/pipes/time-ago.pipe';
+import { MentionInputComponent } from '../../../shared/components/mention-input/mention-input.component';
+import { SubtaskListComponent } from './subtask-list.component';
+import { AttachmentsWidgetComponent } from './attachments-widget.component';
+import { TimeEntryWidgetComponent } from './time-entry-widget.component';
+import { ApiConfig } from '../../../core/http/api-config';
+import { CommentsService } from '../../../features/tasks/comments.service';
+import { TaskDetailDto, CommentDto, UpdateTaskDto } from '../../../shared/types/api-types';
+
+export interface TaskDetailDialogData { taskId: string; }
+
+const PRIORITY_LABELS: Record<string, string> = {
+  Low: 'Düşük', Normal: 'Normal', High: 'Yüksek', Critical: 'Kritik',
+};
+
+@Component({
+  selector: 'tn-task-detail-dialog',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    FormsModule, AvatarComponent, TimeAgoPipe, MentionInputComponent,
+    SubtaskListComponent, AttachmentsWidgetComponent, TimeEntryWidgetComponent,
+    LucideX, LucideUser, LucideCalendar, LucideSend,
+  ],
+  template: `
+    <!-- Dialog kapsayıcı -->
+    <div class="td-root">
+      <!-- Başlık çubuğu -->
+      <div class="td-topbar">
+        @if (editingTitle()) {
+          <input
+            class="td-title-input"
+            [(ngModel)]="titleDraft"
+            (blur)="saveTitle()"
+            (keydown.enter)="saveTitle()"
+            (keydown.escape)="editingTitle.set(false)"
+          />
+        } @else {
+          <h2 class="td-title" (click)="startEditTitle()">{{ task()?.title }}</h2>
+        }
+        <button class="td-close" (click)="close()" aria-label="Kapat">
+          <svg lucideX [size]="18" />
+        </button>
+      </div>
+
+      @if (loading()) {
+        <div class="td-body td-loading">
+          <div class="skeleton" style="height:60px;margin-bottom:12px;"></div>
+          <div class="skeleton" style="height:120px;margin-bottom:12px;"></div>
+          <div class="skeleton" style="height:200px;"></div>
+        </div>
+      } @else if (task()) {
+        <div class="td-body">
+          <!-- Sol kolon -->
+          <div class="td-left">
+            <!-- Açıklama -->
+            <div class="td-section">
+              <div class="td-section-label">Açıklama</div>
+              @if (editingDesc()) {
+                <textarea
+                  class="input"
+                  rows="4"
+                  [(ngModel)]="descDraft"
+                  (blur)="saveDesc()"
+                  (keydown.escape)="editingDesc.set(false)"
+                  style="font-size:14px;"
+                ></textarea>
+              } @else {
+                <p
+                  class="td-desc"
+                  (click)="startEditDesc()"
+                  [class.td-desc-placeholder]="!task()!.description"
+                >
+                  {{ task()!.description || 'Açıklama eklemek için tıkla...' }}
+                </p>
+              }
+            </div>
+
+            <!-- Alt görevler -->
+            <div class="td-section">
+              <tn-subtask-list
+                [subtasks]="task()!.subtasks"
+                [taskId]="task()!.id"
+                (changed)="reloadTask()"
+              />
+            </div>
+
+            <!-- Yorumlar -->
+            <div class="td-section">
+              <div class="td-section-label">
+                Yorumlar
+                @if (task()!.comments?.length) {
+                  <span class="badge">{{ task()!.comments.length }}</span>
+                }
+              </div>
+
+              <!-- Yorum listesi -->
+              <div class="td-comments">
+                @for (c of comments(); track c.id) {
+                  <div class="comment-item">
+                    <tn-avatar
+                      [user]="{ firstName: c.authorFirstName, lastName: c.authorLastName, avatarUrl: c.authorAvatarUrl }"
+                      [size]="28"
+                    />
+                    <div class="comment-body">
+                      <div class="comment-meta">
+                        <strong>{{ c.authorFirstName }} {{ c.authorLastName }}</strong>
+                        <span class="comment-time">{{ c.createdAt | timeAgo }}</span>
+                      </div>
+                      <p class="comment-text">{{ c.body }}</p>
+                    </div>
+                  </div>
+                } @empty {
+                  <p class="td-empty-comments">Henüz yorum yok.</p>
+                }
+              </div>
+
+              <!-- Yorum giriş alanı -->
+              <div class="comment-input-area">
+                <tn-mention-input
+                  [projectId]="task()!.projectId"
+                  placeholder="Yorum yaz... @mention için @ kullan. Ctrl+Enter ile gönder."
+                  (submit)="submitComment($event)"
+                />
+                <button
+                  class="btn btn-primary btn-sm"
+                  style="margin-top:6px;"
+                  (click)="submitCommentFromInput()"
+                  [disabled]="submittingComment()"
+                >
+                  <svg lucideSend [size]="13" />
+                  {{ submittingComment() ? '...' : 'Gönder' }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sağ kolon -->
+          <div class="td-right">
+            <!-- Atanan -->
+            <div class="td-field">
+              <div class="td-field-label">Atanan</div>
+              @if (task()!.assignee) {
+                <div class="td-assignee">
+                  <tn-avatar [user]="task()!.assignee!" [size]="24" />
+                  <span>{{ task()!.assignee!.firstName }} {{ task()!.assignee!.lastName }}</span>
+                </div>
+              } @else {
+                <span class="td-field-empty">
+                  <svg lucideUser [size]="13" /> Atanmamış
+                </span>
+              }
+            </div>
+
+            <!-- Bitiş tarihi -->
+            <div class="td-field">
+              <div class="td-field-label">Bitiş tarihi</div>
+              <input
+                type="date"
+                class="td-date-input"
+                [value]="dueDateValue()"
+                (change)="onDueDateChange($event)"
+              />
+            </div>
+
+            <!-- Öncelik -->
+            <div class="td-field">
+              <div class="td-field-label">Öncelik</div>
+              <select class="td-select" [value]="task()!.priority" (change)="onPriorityChange($event)">
+                @for (p of priorities; track p) {
+                  <option [value]="p">{{ PRIORITY_LABELS[p] }}</option>
+                }
+              </select>
+            </div>
+
+            <!-- Etiketler -->
+            @if (task()!.labels?.length) {
+              <div class="td-field">
+                <div class="td-field-label">Etiketler</div>
+                <div class="td-labels">
+                  @for (l of task()!.labels; track l.id) {
+                    <span class="td-label"
+                          [style.background]="l.color + '22'"
+                          [style.color]="l.color"
+                          [style.border]="'1px solid ' + l.color + '66'">
+                      {{ l.name }}
+                    </span>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- Zaman takibi -->
+            <tn-time-entry-widget [taskId]="task()!.id" />
+
+            <!-- Ekler -->
+            <tn-attachments-widget
+              [taskId]="task()!.id"
+              [attachments]="task()!.attachments ?? []"
+              (changed)="reloadTask()"
+            />
+          </div>
+        </div>
+      }
+    </div>
+  `,
+  styles: [`
+    .td-root {
+      display: flex;
+      flex-direction: column;
+      height: 90vh;
+      max-height: 90vh;
+      overflow: hidden;
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+    }
+
+    /* Top bar */
+    .td-topbar {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-3);
+      padding: var(--space-5) var(--space-6) var(--space-4);
+      border-bottom: 1px solid var(--border-default);
+      flex-shrink: 0;
+    }
+
+    .td-title {
+      flex: 1;
+      font-size: var(--text-xl);
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 0;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      &:hover { color: var(--accent); }
+    }
+
+    .td-title-input {
+      flex: 1;
+      font-size: var(--text-xl);
+      font-weight: 600;
+      padding: 2px 6px;
+      border: 1px solid var(--accent);
+      border-radius: var(--radius-sm);
+      outline: none;
+    }
+
+    .td-close {
+      background: none; border: none; cursor: pointer;
+      color: var(--text-tertiary); padding: 4px;
+      border-radius: var(--radius-sm);
+      flex-shrink: 0;
+      margin-top: 2px;
+      transition: color 120ms, background 120ms;
+      &:hover { color: var(--text-primary); background: var(--bg-muted); }
+    }
+
+    /* Body */
+    .td-body {
+      display: grid;
+      grid-template-columns: 1fr 200px;
+      gap: 0;
+      overflow: hidden;
+      flex: 1;
+    }
+
+    .td-loading { padding: var(--space-6); grid-template-columns: 1fr; }
+
+    .td-left {
+      overflow-y: auto;
+      padding: var(--space-5) var(--space-6);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-6);
+    }
+
+    .td-right {
+      overflow-y: auto;
+      padding: var(--space-5) var(--space-4);
+      border-left: 1px solid var(--border-default);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-5);
+      background: var(--bg-subtle);
+    }
+
+    /* Sections */
+    .td-section { display: flex; flex-direction: column; gap: var(--space-3); }
+
+    .td-section-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .td-desc {
+      font-size: 14px;
+      color: var(--text-primary);
+      line-height: 1.6;
+      margin: 0;
+      cursor: pointer;
+      padding: var(--space-2);
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      &:hover { border-color: var(--border-default); background: var(--bg-subtle); }
+    }
+
+    .td-desc-placeholder { color: var(--text-tertiary); font-style: italic; }
+
+    /* Comments */
+    .td-comments { display: flex; flex-direction: column; gap: var(--space-3); }
+
+    .comment-item { display: flex; gap: var(--space-2); align-items: flex-start; }
+
+    .comment-body { flex: 1; min-width: 0; }
+
+    .comment-meta {
+      display: flex; align-items: center; gap: var(--space-2);
+      margin-bottom: 3px;
+      font-size: 13px;
+    }
+
+    .comment-time { font-size: 11px; color: var(--text-tertiary); }
+
+    .comment-text {
+      font-size: 13px;
+      color: var(--text-primary);
+      margin: 0;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .td-empty-comments { font-size: 13px; color: var(--text-tertiary); margin: 0; }
+
+    .comment-input-area { display: flex; flex-direction: column; gap: 4px; }
+
+    /* Right column fields */
+    .td-field { display: flex; flex-direction: column; gap: 5px; }
+
+    .td-field-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-tertiary);
+    }
+
+    .td-assignee { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; color: var(--text-primary); }
+
+    .td-field-empty { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--text-tertiary); }
+
+    .td-date-input {
+      font-size: 13px;
+      padding: 4px 8px;
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      background: var(--bg-card);
+      cursor: pointer;
+      &:focus { outline: none; border-color: var(--accent); }
+    }
+
+    .td-select {
+      font-size: 13px;
+      padding: 4px 8px;
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      background: var(--bg-card);
+      cursor: pointer;
+      &:focus { outline: none; border-color: var(--accent); }
+    }
+
+    .td-labels { display: flex; flex-wrap: wrap; gap: 4px; }
+    .td-label {
+      font-size: 11px; font-weight: 500;
+      padding: 2px 6px;
+      border-radius: var(--radius-sm);
+    }
+  `],
+})
+export class TaskDetailDialogComponent implements OnInit {
+  private data       = inject<TaskDetailDialogData>(MAT_DIALOG_DATA);
+  private dialogRef  = inject(MatDialogRef<TaskDetailDialogComponent>);
+  private http       = inject(HttpClient);
+  private api        = inject(ApiConfig);
+  private commentSvc = inject(CommentsService);
+  private destroyRef = inject(DestroyRef);
+
+  protected task              = signal<TaskDetailDto | null>(null);
+  protected comments          = signal<CommentDto[]>([]);
+  protected loading           = signal(true);
+  protected editingTitle      = signal(false);
+  protected editingDesc       = signal(false);
+  protected submittingComment = signal(false);
+
+  protected titleDraft = '';
+  protected descDraft  = '';
+  private   mentionRef?: MentionInputComponent;
+
+  protected readonly priorities     = ['Low', 'Normal', 'High', 'Critical'];
+  protected readonly PRIORITY_LABELS = PRIORITY_LABELS;
+
+  ngOnInit(): void {
+    this.reloadTask();
+  }
+
+  protected reloadTask(): void {
+    this.loading.set(true);
+    this.http
+      .get<TaskDetailDto>(`${this.api.baseUrl}/api/tasks/${this.data.taskId}`)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: t => {
+          this.task.set(t);
+          this.comments.set(t.comments ?? []);
+          this.loading.set(false);
+        },
+        error: () => this.loading.set(false),
+      });
+  }
+
+  protected close(): void { this.dialogRef.close(); }
+
+  // ── Title editing ────────────────────────────────────────────────────────
+
+  protected startEditTitle(): void {
+    this.titleDraft = this.task()!.title;
+    this.editingTitle.set(true);
+  }
+
+  protected saveTitle(): void {
+    const t = this.task();
+    if (!t || !this.titleDraft.trim() || this.titleDraft === t.title) {
+      this.editingTitle.set(false); return;
+    }
+    this.patch({ title: this.titleDraft.trim(), description: t.description ?? '', priority: t.priority, dueDate: t.dueDate, estimatedMinutes: t.estimatedMinutes });
+    this.editingTitle.set(false);
+  }
+
+  // ── Description editing ──────────────────────────────────────────────────
+
+  protected startEditDesc(): void {
+    this.descDraft = this.task()!.description ?? '';
+    this.editingDesc.set(true);
+  }
+
+  protected saveDesc(): void {
+    const t = this.task();
+    if (!t) { this.editingDesc.set(false); return; }
+    if (this.descDraft !== (t.description ?? '')) {
+      this.patch({ title: t.title, description: this.descDraft, priority: t.priority, dueDate: t.dueDate, estimatedMinutes: t.estimatedMinutes });
+    }
+    this.editingDesc.set(false);
+  }
+
+  // ── Priority / Due date ──────────────────────────────────────────────────
+
+  protected onPriorityChange(e: Event): void {
+    const t = this.task();
+    if (!t) return;
+    const priority = (e.target as HTMLSelectElement).value as 'Low' | 'Normal' | 'High' | 'Critical';
+    this.patch({ title: t.title, description: t.description ?? '', priority, dueDate: t.dueDate, estimatedMinutes: t.estimatedMinutes });
+  }
+
+  protected onDueDateChange(e: Event): void {
+    const t = this.task();
+    if (!t) return;
+    const val = (e.target as HTMLInputElement).value;
+    const dueDate = val || undefined;
+    this.patch({ title: t.title, description: t.description ?? '', priority: t.priority, dueDate, estimatedMinutes: t.estimatedMinutes });
+  }
+
+  protected dueDateValue = () => this.task()?.dueDate?.substring(0, 10) ?? '';
+
+  // ── Comment ──────────────────────────────────────────────────────────────
+
+  protected submitComment(body: string): void {
+    if (!body.trim() || this.submittingComment()) return;
+    this.submittingComment.set(true);
+    this.commentSvc.create({ taskItemId: this.data.taskId, body: body.trim() })
+      .pipe(
+        finalize(() => this.submittingComment.set(false)),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: c => {
+          this.comments.update(list => [...list, c]);
+          this.mentionRef?.clear();
+        },
+      });
+  }
+
+  protected submitCommentFromInput(): void {
+    const val = this.mentionRef?.getValue() ?? '';
+    if (val.trim()) this.submitComment(val);
+  }
+
+  // ── Helpers ──────────────────────────────────────────────────────────────
+
+  private patch(dto: UpdateTaskDto): void {
+    this.http
+      .put<TaskDetailDto>(`${this.api.baseUrl}/api/tasks/${this.data.taskId}`, dto)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(updated => this.task.update(t => t ? { ...t, ...updated } : t));
+  }
+}

@@ -12,6 +12,7 @@ import { BoardsService } from '../boards.service';
 import { BoardRealtimeService } from '../board-realtime.service';
 import { BoardListColumnComponent } from '../components/board-list-column.component';
 import { CreateListDialogComponent } from '../components/create-list-dialog.component';
+import { TaskDetailDialogComponent } from '../components/task-detail-dialog.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 
 @Component({
@@ -175,8 +176,13 @@ export class BoardPage implements OnInit, OnDestroy {
   }
 
   protected onTaskClick(taskId: string): void {
-    // DUR 16'da TaskDetailDialog açılacak
-    console.log('Task tıklandı:', taskId);
+    this.dialog.open(TaskDetailDialogComponent, {
+      data: { taskId },
+      width: '80vw',
+      maxWidth: '900px',
+      maxHeight: '90vh',
+      panelClass: 'task-detail-panel',
+    });
   }
 
   protected openCreateList(): void {

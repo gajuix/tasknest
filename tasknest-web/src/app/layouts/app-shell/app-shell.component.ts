@@ -11,6 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TopBarComponent } from './top-bar.component';
 import { SidebarComponent } from './sidebar.component';
 import { WorkspacesService } from '../../features/workspaces/workspaces.service';
+import { NotificationsService } from '../../features/notifications/notifications.service';
 
 /**
  * Authenticated kullanıcının temel layout'u.
@@ -51,17 +52,19 @@ import { WorkspacesService } from '../../features/workspaces/workspaces.service'
   `],
 })
 export class AppShellComponent implements OnInit {
-  private workspacesService = inject(WorkspacesService);
-  private destroyRef        = inject(DestroyRef);
+  private workspacesService    = inject(WorkspacesService);
+  private notificationsService = inject(NotificationsService);
+  private destroyRef           = inject(DestroyRef);
 
   protected sidebarCollapsed = signal(false);
 
   ngOnInit(): void {
-    // Workspace listesi yoksa yükle (sayfa yenilenmesinde)
     if (!this.workspacesService.workspaces.length) {
       this.workspacesService.loadAll()
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe();
     }
+    // Bildirim polling'i başlat (60 saniyede bir unread count)
+    this.notificationsService.startPolling();
   }
 }

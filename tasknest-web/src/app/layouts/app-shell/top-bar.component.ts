@@ -9,7 +9,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import {
-  LucideBell, LucideChevronDown, LucideCheck,
+  LucideChevronDown, LucideCheck,
   LucideUser, LucideSettings, LucideLogOut, LucidePlus,
 } from '@lucide/angular';
 import { finalize } from 'rxjs';
@@ -18,6 +18,7 @@ import { CurrentUserService } from '../../core/current-user/current-user.service
 import { WorkspacesService } from '../../features/workspaces/workspaces.service';
 import { AvatarComponent } from '../../shared/components/avatar/avatar.component';
 import { ClickOutsideDirective } from '../../shared/directives/click-outside.directive';
+import { NotificationBellComponent } from '../../features/notifications/components/notification-bell.component';
 import { WorkspaceDto } from '../../shared/types/api-types';
 
 @Component({
@@ -26,8 +27,9 @@ import { WorkspaceDto } from '../../shared/types/api-types';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink, AvatarComponent, ClickOutsideDirective,
-    LucideBell, LucideChevronDown, LucideCheck,
+    LucideChevronDown, LucideCheck,
     LucideUser, LucideSettings, LucideLogOut, LucidePlus,
+    NotificationBellComponent,
   ],
   template: `
     <header class="topbar">
@@ -75,11 +77,8 @@ import { WorkspaceDto } from '../../shared/types/api-types';
 
       <!-- Sağ alan -->
       <div class="topbar-right">
-        <!-- Notification bell (placeholder count DUR 16'da gerçek sayıyla) -->
-        <a routerLink="/notifications" class="icon-btn" aria-label="Bildirimler">
-          <svg lucideBell [size]="18" />
-          <span class="notif-badge">3</span>
-        </a>
+        <!-- Notification bell — NotificationsService ile gerçek unread count -->
+        <tn-notification-bell />
 
         <!-- Avatar + dropdown -->
         <div class="avatar-wrap" tnClickOutside (clickOutside)="avatarMenuOpen.set(false)">
