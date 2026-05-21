@@ -439,6 +439,24 @@ export interface CreateBoardDto {
   description?: string | null;
 }
 
+export interface UpdateBoardDto {
+  name: string;
+  description?: string | null;
+}
+
+export interface CreateListDto {
+  boardId: string;
+  name: string;
+  color?: string;
+  wipLimit?: number;
+}
+
+export interface UpdateListDto {
+  name: string;
+  color?: string;
+  wipLimit?: number;
+}
+
 // ── SignalR Events ────────────────────────────────────────────────────────────
 
 export interface TaskMovedEvent {

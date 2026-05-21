@@ -9,7 +9,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { finalize } from 'rxjs';
 import { LucidePlus, LucideLayoutDashboard } from '@lucide/angular';
 import { ProjectsService } from '../projects.service';
-import { BoardsService } from '../boards.service';
+import { BoardsService } from '../../boards/boards.service';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';

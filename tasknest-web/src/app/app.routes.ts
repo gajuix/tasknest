@@ -33,6 +33,11 @@ export const routes: Routes = [
           import('./features/projects/projects.routes').then(m => m.PROJECT_ROUTES),
       },
       {
+        path: 'boards/:boardId',
+        loadComponent: () =>
+          import('./features/boards/pages/board.page').then(m => m.BoardPage),
+      },
+      {
         path: 'tasks/my',
         loadComponent: () =>
           import('./features/tasks/pages/my-tasks.page').then(m => m.MyTasksPage),
