@@ -1,14 +1,13 @@
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, OnInit,
-  inject, signal,
+  ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef,
+  OnInit, ViewChild, inject, signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { HttpClient } from '@angular/common/http';
 import { finalize } from 'rxjs';
-import { LucideX, LucideUser, LucideCalendar, LucideSend } from '@lucide/angular';
+import { LucideX, LucideUser, LucideSend } from '@lucide/angular';
 import { AvatarComponent } from '../../../shared/components/avatar/avatar.component';
 import { TimeAgoPipe } from '../../../shared/pipes/time-ago.pipe';
 import { MentionInputComponent } from '../../../shared/components/mention-input/mention-input.component';
@@ -17,12 +16,15 @@ import { AttachmentsWidgetComponent } from './attachments-widget.component';
 import { TimeEntryWidgetComponent } from './time-entry-widget.component';
 import { ApiConfig } from '../../../core/http/api-config';
 import { CommentsService } from '../../../features/tasks/comments.service';
+import { BoardsService } from '../boards.service';
 import { TaskDetailDto, CommentDto, UpdateTaskDto } from '../../../shared/types/api-types';
+import { TaskPriority } from '../../../shared/types/enums';
 
 export interface TaskDetailDialogData { taskId: string; }
 
+// Bug 3b: backend enum = Low | Normal | High | Urgent (Critical değil)
 const PRIORITY_LABELS: Record<string, string> = {
-  Low: 'Düşük', Normal: 'Normal', High: 'Yüksek', Critical: 'Kritik',
+  Low: 'Düşük', Normal: 'Normal', High: 'Yüksek', Urgent: 'Kritik',
 };
 
 @Component({
@@ -32,7 +34,7 @@ const PRIORITY_LABELS: Record<string, string> = {
   imports: [
     FormsModule, AvatarComponent, TimeAgoPipe, MentionInputComponent,
     SubtaskListComponent, AttachmentsWidgetComponent, TimeEntryWidgetComponent,
-    LucideX, LucideUser, LucideCalendar, LucideSend,
+    LucideX, LucideUser, LucideSend,
   ],
   template: `
     <!-- Dialog kapsayıcı -->
@@ -132,6 +134,7 @@ const PRIORITY_LABELS: Record<string, string> = {
                 <tn-mention-input
                   [projectId]="task()!.projectId"
                   placeholder="Yorum yaz... @mention için @ kullan. Ctrl+Enter ile gönder."
+                  (valueChange)="commentDraft = $event"
                   (submit)="submitComment($event)"
                 />
                 <button
@@ -398,12 +401,17 @@ const PRIORITY_LABELS: Record<string, string> = {
   `],
 })
 export class TaskDetailDialogComponent implements OnInit {
-  private data       = inject<TaskDetailDialogData>(MAT_DIALOG_DATA);
-  private dialogRef  = inject(MatDialogRef<TaskDetailDialogComponent>);
-  private http       = inject(HttpClient);
-  private api        = inject(ApiConfig);
-  private commentSvc = inject(CommentsService);
-  private destroyRef = inject(DestroyRef);
+  private data          = inject<TaskDetailDialogData>(MAT_DIALOG_DATA);
+  private dialogRef     = inject(MatDialogRef<TaskDetailDialogComponent>);
+  private http          = inject(HttpClient);
+  private api           = inject(ApiConfig);
+  private commentSvc    = inject(CommentsService);
+  private boardsService = inject(BoardsService);
+  private destroyRef    = inject(DestroyRef);
+  private cdr           = inject(ChangeDetectorRef);
+
+  // Bug 1: ViewChild ile MentionInput'a erişim (clear için)
+  @ViewChild(MentionInputComponent) private mentionComp?: MentionInputComponent;
 
   protected task              = signal<TaskDetailDto | null>(null);
   protected comments          = signal<CommentDto[]>([]);
@@ -412,11 +420,12 @@ export class TaskDetailDialogComponent implements OnInit {
   protected editingDesc       = signal(false);
   protected submittingComment = signal(false);
 
-  protected titleDraft = '';
-  protected descDraft  = '';
-  private   mentionRef?: MentionInputComponent;
+  protected titleDraft   = '';
+  protected descDraft    = '';
+  protected commentDraft = ''; // Bug 1: (valueChange) ile senkronize edilir
 
-  protected readonly priorities     = ['Low', 'Normal', 'High', 'Critical'];
+  // Bug 3b: 'Critical' → 'Urgent' (backend enum değeri)
+  protected readonly priorities      = ['Low', 'Normal', 'High', 'Urgent'];
   protected readonly PRIORITY_LABELS = PRIORITY_LABELS;
 
   ngOnInit(): void {
@@ -477,7 +486,8 @@ export class TaskDetailDialogComponent implements OnInit {
   protected onPriorityChange(e: Event): void {
     const t = this.task();
     if (!t) return;
-    const priority = (e.target as HTMLSelectElement).value as 'Low' | 'Normal' | 'High' | 'Critical';
+    // Bug 3b: 'Urgent' (backend) ↔ 'Kritik' (UI)
+    const priority = (e.target as HTMLSelectElement).value as TaskPriority;
     this.patch({ title: t.title, description: t.description ?? '', priority, dueDate: t.dueDate, estimatedMinutes: t.estimatedMinutes });
   }
 
@@ -485,7 +495,8 @@ export class TaskDetailDialogComponent implements OnInit {
     const t = this.task();
     if (!t) return;
     const val = (e.target as HTMLInputElement).value;
-    const dueDate = val || undefined;
+    // Bug 2: toISOString() her zaman UTC ("Z" suffix) döner
+    const dueDate = val ? new Date(val).toISOString() : undefined;
     this.patch({ title: t.title, description: t.description ?? '', priority: t.priority, dueDate, estimatedMinutes: t.estimatedMinutes });
   }
 
@@ -504,14 +515,17 @@ export class TaskDetailDialogComponent implements OnInit {
       .subscribe({
         next: c => {
           this.comments.update(list => [...list, c]);
-          this.mentionRef?.clear();
+          // Bug 1: mentionComp ViewChild ile textarea temizle
+          this.commentDraft = '';
+          this.cdr.markForCheck();
+          this.mentionComp?.clear();
         },
       });
   }
 
+  // Bug 1: (valueChange) ile senkronize edilen commentDraft'ı kullan
   protected submitCommentFromInput(): void {
-    const val = this.mentionRef?.getValue() ?? '';
-    if (val.trim()) this.submitComment(val);
+    if (this.commentDraft.trim()) this.submitComment(this.commentDraft);
   }
 
   // ── Helpers ──────────────────────────────────────────────────────────────
@@ -520,6 +534,10 @@ export class TaskDetailDialogComponent implements OnInit {
     this.http
       .put<TaskDetailDto>(`${this.api.baseUrl}/api/tasks/${this.data.taskId}`, dto)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(updated => this.task.update(t => t ? { ...t, ...updated } : t));
+      .subscribe(updated => {
+        this.task.update(t => t ? { ...t, ...updated } : t);
+        // Bug 3a: board state'i de güncelle (task card'da stale olmaz)
+        this.boardsService.applyTaskUpdated(updated as any);
+      });
   }
 }

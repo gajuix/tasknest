@@ -2,7 +2,7 @@
 
 export type TenantRole = 'Owner' | 'Admin' | 'Member';
 export type MembershipRole = 'Admin' | 'Member';
-export type TaskPriority = 'Low' | 'Normal' | 'High' | 'Critical';
+export type TaskPriority = 'Low' | 'Normal' | 'High' | 'Urgent'; // backend: TaskPriority enum
 export type ProjectStatus = 'Active' | 'Archived' | 'Completed';
 export type NotificationType =
   | 'Mention'

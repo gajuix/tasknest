@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, DestroyRef,
+  ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef,
   ElementRef, OnInit, ViewChild, inject, input, output, signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -104,6 +104,7 @@ export class MentionInputComponent implements OnInit {
   @ViewChild('textarea') private textareaRef?: ElementRef<HTMLTextAreaElement>;
 
   private http        = inject(HttpClient);
+  private cdr         = inject(ChangeDetectorRef);
   private api         = inject(ApiConfig);
   private destroyRef  = inject(DestroyRef);
 
@@ -135,8 +136,8 @@ export class MentionInputComponent implements OnInit {
   }
 
   getValue(): string { return this.value; }
-  setValue(v: string): void { this.value = v; }
-  clear(): void { this.value = ''; }
+  setValue(v: string): void { this.value = v; this.cdr.markForCheck(); }
+  clear(): void { this.value = ''; this.closeSuggestions(); this.cdr.markForCheck(); }
 
   protected onInput(event: Event): void {
     const textarea = event.target as HTMLTextAreaElement;
