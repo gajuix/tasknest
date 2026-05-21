@@ -181,7 +181,10 @@ const PRIORITY_LABELS: Record<string, string> = {
             <!-- Öncelik -->
             <div class="td-field">
               <div class="td-field-label">Öncelik</div>
-              <select class="td-select" [value]="task()!.priority" (change)="onPriorityChange($event)">
+              <!-- [ngModel] yerine [value] kullanıldığında option render timing sorunu yaşanır -->
+              <select class="td-select"
+                      [ngModel]="task()!.priority"
+                      (ngModelChange)="onPrioritySelect($event)">
                 @for (p of priorities; track p) {
                   <option [value]="p">{{ PRIORITY_LABELS[p] }}</option>
                 }
@@ -483,12 +486,11 @@ export class TaskDetailDialogComponent implements OnInit {
 
   // ── Priority / Due date ──────────────────────────────────────────────────
 
-  protected onPriorityChange(e: Event): void {
+  // ngModelChange → doğrudan değer gelir (Event değil string)
+  protected onPrioritySelect(priority: string): void {
     const t = this.task();
     if (!t) return;
-    const priority = (e.target as HTMLSelectElement).value as TaskPriority;
-    // normalizeToUtc: mevcut dueDate'i UTC'ye normalize et (validator reddedince priority de kaybolur)
-    this.patch({ title: t.title, description: t.description ?? '', priority, dueDate: this.toUtcIso(t.dueDate), estimatedMinutes: t.estimatedMinutes });
+    this.patch({ title: t.title, description: t.description ?? '', priority: priority as TaskPriority, dueDate: this.toUtcIso(t.dueDate), estimatedMinutes: t.estimatedMinutes });
   }
 
   protected onDueDateChange(e: Event): void {
