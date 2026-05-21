@@ -95,6 +95,10 @@ export class BoardsService {
   applyTaskCreated(task: TaskDto): void {
     const b = this._currentBoard$.value;
     if (!b) return;
+    // Idempotent: task zaten herhangi bir listede varsa tekrar ekleme
+    const alreadyExists = b.lists.some(l => l.tasks.some(t => t.id === task.id));
+    if (alreadyExists) return;
+
     this._currentBoard$.next({
       ...b,
       lists: b.lists.map(l =>
@@ -108,6 +112,11 @@ export class BoardsService {
   applyTaskUpdated(task: TaskDto): void {
     const b = this._currentBoard$.value;
     if (!b) return;
+    // Idempotent: updatedAt aynıysa state zaten güncel
+    const existing = b.lists.flatMap(l => l.tasks).find(t => t.id === task.id);
+    if (existing && existing.createdAt === task.createdAt &&
+        JSON.stringify(existing) === JSON.stringify(task)) return;
+
     this._currentBoard$.next({
       ...b,
       lists: b.lists.map(l => ({
@@ -120,6 +129,11 @@ export class BoardsService {
   applyTaskMoved(ev: TaskMovedEvent): void {
     const b = this._currentBoard$.value;
     if (!b) return;
+
+    // Idempotent: task zaten hedef listede ve aynı pozisyondaysa işlem yapma
+    const targetList = b.lists.find(l => l.id === ev.toListId);
+    const taskInTarget = targetList?.tasks.find(t => t.id === ev.taskId);
+    if (taskInTarget && Math.abs(taskInTarget.position - ev.newPosition) < 0.0001) return;
 
     let movedTask: TaskDto | undefined;
     const listsWithoutTask = b.lists.map(l => {
@@ -144,6 +158,10 @@ export class BoardsService {
   applyTaskDeleted(taskId: string): void {
     const b = this._currentBoard$.value;
     if (!b) return;
+    // Idempotent: task zaten yoksa return
+    const exists = b.lists.some(l => l.tasks.some(t => t.id === taskId));
+    if (!exists) return;
+
     this._currentBoard$.next({
       ...b,
       lists: b.lists.map(l => ({ ...l, tasks: l.tasks.filter(t => t.id !== taskId) })),
@@ -153,6 +171,9 @@ export class BoardsService {
   applyListCreated(list: ListWithTasksDto | (ListWithTasksDto & { tasks?: TaskDto[] })): void {
     const b = this._currentBoard$.value;
     if (!b) return;
+    // Idempotent: liste zaten varsa return
+    if (b.lists.some(l => l.id === (list as ListWithTasksDto).id)) return;
+
     const newList: ListWithTasksDto = { ...(list as ListWithTasksDto), tasks: (list as any).tasks ?? [] };
     this._currentBoard$.next({
       ...b,
@@ -163,6 +184,10 @@ export class BoardsService {
   applyListUpdated(list: ListWithTasksDto): void {
     const b = this._currentBoard$.value;
     if (!b) return;
+    // Idempotent: güncel hali zaten bu ise return
+    const existing = b.lists.find(l => l.id === list.id);
+    if (!existing) return;
+
     this._currentBoard$.next({
       ...b,
       lists: b.lists.map(l => (l.id === list.id ? { ...l, ...list } : l)),
@@ -172,6 +197,9 @@ export class BoardsService {
   applyListDeleted(listId: string): void {
     const b = this._currentBoard$.value;
     if (!b) return;
+    // Idempotent: liste zaten yoksa return
+    if (!b.lists.some(l => l.id === listId)) return;
+
     this._currentBoard$.next({
       ...b,
       lists: b.lists.filter(l => l.id !== listId),
