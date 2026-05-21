@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using TaskNest.Application.DTOs.Subtask;
 using TaskNest.Core.Entities;
 
@@ -11,6 +11,9 @@ public class SubtaskMappingProfile : Profile
         CreateMap<Subtask, SubtaskDto>()
             .ConstructUsing(s => new SubtaskDto(
                 s.Id, s.TaskItemId, s.Title, s.Position,
-                s.IsCompleted, s.CompletedAt, s.CreatedAt));
+                s.IsCompleted, s.CompletedAt, s.CreatedAt))
+            .ForAllMembers(opt => opt.Ignore());
     }
 }
+
+

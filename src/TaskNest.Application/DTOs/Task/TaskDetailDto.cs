@@ -1,10 +1,16 @@
+using TaskNest.Application.DTOs.Attachment;
+using TaskNest.Application.DTOs.Comment;
 using TaskNest.Application.DTOs.Label;
+using TaskNest.Application.DTOs.Subtask;
+using TaskNest.Application.DTOs.TimeEntry;
 
 namespace TaskNest.Application.DTOs.Task;
 
-/// <summary>DUR 8'de Subtask/Comment detayları eklenecek; şimdilik count ve özet yeterli.</summary>
-public record SubtaskSummaryDto(Guid Id, string Title, bool IsCompleted, decimal Position);
-
+/// <summary>
+/// GET /api/tasks/{id} tam detay yanıtı.
+/// Subtasks, Comments, Attachments, TimeEntries doğrudan gömülüdür —
+/// frontend ek istek yapmadan dialog'u render edebilir.
+/// </summary>
 public record TaskDetailDto(
     Guid Id,
     string Title,
@@ -24,8 +30,9 @@ public record TaskDetailDto(
     string CreatedByName,
     int EstimatedMinutes,
     IReadOnlyList<LabelDto> Labels,
-    IReadOnlyList<SubtaskSummaryDto> Subtasks,
-    int CommentCount,
-    int AttachmentCount,
+    IReadOnlyList<SubtaskDto> Subtasks,
+    IReadOnlyList<CommentDto> Comments,
+    IReadOnlyList<AttachmentDto> Attachments,
+    IReadOnlyList<TimeEntryDto> TimeEntries,
     int TotalTimeSeconds,
     DateTime CreatedAt);

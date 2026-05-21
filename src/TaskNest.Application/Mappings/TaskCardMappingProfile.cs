@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using TaskNest.Application.Common;
 using TaskNest.Application.DTOs.Label;
 using TaskNest.Application.DTOs.Task;
@@ -30,6 +30,9 @@ public class TaskCardMappingProfile : Profile
                 s.Comments.Count,
                 s.Attachments.Count,
                 ctx.Mapper.Map<IReadOnlyList<LabelDto>>(
-                    s.TaskLabels.Select(tl => tl.Label).Where(l => l is not null))));
+                    s.TaskLabels.Select(tl => tl.Label).Where(l => l is not null))))
+            .ForAllMembers(opt => opt.Ignore());
     }
 }
+
+

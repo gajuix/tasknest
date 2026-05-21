@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using TaskNest.Application.Common;
 using TaskNest.Application.DTOs.User;
 using UserEntity = TaskNest.Core.Entities.User;
@@ -9,7 +9,7 @@ public class UserMappingProfile : Profile
 {
     public UserMappingProfile()
     {
-        // User → UserDto; AvatarUrl null ise Gravatar hesaplanır
+        // User â†’ UserDto; AvatarUrl null ise Gravatar hesaplanÄ±r
         CreateMap<UserEntity, UserDto>()
             .ConstructUsing(s => new UserDto(
                 s.Id,
@@ -19,6 +19,9 @@ public class UserMappingProfile : Profile
                 s.TenantRole,
                 s.IsActive,
                 s.AvatarUrl ?? GravatarHelper.GetUrl(s.Email, 200),
-                s.LastLoginAt));
+                s.LastLoginAt))
+            .ForAllMembers(opt => opt.Ignore());
     }
 }
+
+

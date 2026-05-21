@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using TaskNest.Application.Common;
 using TaskNest.Application.DTOs.Workspace;
 using WorkspaceEntity = TaskNest.Core.Entities.Workspace;
@@ -10,8 +10,8 @@ public class WorkspaceMappingProfile : Profile
 {
     public WorkspaceMappingProfile()
     {
-        // Positional record → ConstructUsing zorunlu (AutoMapper v12 ForMember + record sorunu)
-        // MyRole boş string; service katmanı `with { MyRole = x }` ile override eder
+        // Positional record â†’ ConstructUsing zorunlu (AutoMapper v12 ForMember + record sorunu)
+        // MyRole boÅŸ string; service katmanÄ± `with { MyRole = x }` ile override eder
         CreateMap<WorkspaceEntity, WorkspaceDto>()
             .ConstructUsing(s => new WorkspaceDto(
                 s.Id,
@@ -21,7 +21,8 @@ public class WorkspaceMappingProfile : Profile
                 s.Members.Count,
                 s.Projects.Count,
                 string.Empty,
-                s.CreatedAt));
+                s.CreatedAt))
+            .ForAllMembers(opt => opt.Ignore());
 
         CreateMap<WorkspaceEntity, WorkspaceDetailDto>()
             .ConstructUsing((s, ctx) => new WorkspaceDetailDto(
@@ -32,7 +33,8 @@ public class WorkspaceMappingProfile : Profile
                 s.CreatedByUserId,
                 s.CreatedAt,
                 s.Projects.Count,
-                ctx.Mapper.Map<IReadOnlyList<WorkspaceMemberDto>>(s.Members)));
+                ctx.Mapper.Map<IReadOnlyList<WorkspaceMemberDto>>(s.Members)))
+            .ForAllMembers(opt => opt.Ignore());
 
         CreateMap<WorkspaceMemberEntity, WorkspaceMemberDto>()
             .ConstructUsing((s, _) => new WorkspaceMemberDto(
@@ -42,6 +44,9 @@ public class WorkspaceMappingProfile : Profile
                 s.User != null ? s.User.FirstName : string.Empty,
                 s.User != null ? s.User.LastName : string.Empty,
                 s.User != null ? (s.User.AvatarUrl ?? GravatarHelper.GetUrl(s.User.Email, 200)) : string.Empty,
-                s.Role));
+                s.Role))
+            .ForAllMembers(opt => opt.Ignore());
     }
 }
+
+

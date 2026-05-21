@@ -1,7 +1,11 @@
 using AutoMapper;
 using TaskNest.Application.Common;
+using TaskNest.Application.DTOs.Attachment;
+using TaskNest.Application.DTOs.Comment;
 using TaskNest.Application.DTOs.Label;
+using TaskNest.Application.DTOs.Subtask;
 using TaskNest.Application.DTOs.Task;
+using TaskNest.Application.DTOs.TimeEntry;
 using TaskNest.Core.Entities;
 using TaskItemEntity = TaskNest.Core.Entities.TaskItem;
 
@@ -11,7 +15,8 @@ public class TaskMappingProfile : Profile
 {
     public TaskMappingProfile()
     {
-        // Pozisyonel record → ConstructUsing zorunlu (AutoMapper v12 dersi)
+        // Pozisyonel record → ConstructUsing zorunlu (AutoMapper v12 dersi).
+        // ForAllMembers(Ignore) → AssertConfigurationIsValid ConstructUsing-handled property'leri "unmapped" saymaz.
         CreateMap<TaskItemEntity, TaskDto>()
             .ConstructUsing((s, ctx) => new TaskDto(
                 s.Id,
@@ -37,10 +42,12 @@ public class TaskMappingProfile : Profile
                     .Where(tl => !tl.IsDeleted && tl.Label != null)
                     .Select(tl => new LabelDto(tl.Label!.Id, tl.Label.Name, tl.Label.Color, tl.Label.ProjectId))
                     .ToList(),
-                s.CreatedAt));
+                s.CreatedAt))
+            .ForAllMembers(opt => opt.Ignore());
 
+        // ctx.Mapper.Map<> nested profillere delege eder. ForAllMembers ile validation'ı geç.
         CreateMap<TaskItemEntity, TaskDetailDto>()
-            .ConstructUsing((s, _) => new TaskDetailDto(
+            .ConstructUsing((s, ctx) => new TaskDetailDto(
                 s.Id,
                 s.Title,
                 s.Description,
@@ -68,14 +75,16 @@ public class TaskMappingProfile : Profile
                     .Where(tl => !tl.IsDeleted && tl.Label != null)
                     .Select(tl => new LabelDto(tl.Label!.Id, tl.Label.Name, tl.Label.Color, tl.Label.ProjectId))
                     .ToList(),
-                s.Subtasks
-                    .Where(st => !st.IsDeleted)
-                    .OrderBy(st => st.Position)
-                    .Select(st => new SubtaskSummaryDto(st.Id, st.Title, st.IsCompleted, st.Position))
-                    .ToList(),
-                s.Comments.Count(c => !c.IsDeleted),
-                s.Attachments.Count(a => !a.IsDeleted),
+                ctx.Mapper.Map<IReadOnlyList<SubtaskDto>>(
+                    s.Subtasks.Where(st => !st.IsDeleted).OrderBy(st => st.Position).ToList()),
+                ctx.Mapper.Map<IReadOnlyList<CommentDto>>(
+                    s.Comments.Where(c => !c.IsDeleted).OrderBy(c => c.CreatedAt).ToList()),
+                ctx.Mapper.Map<IReadOnlyList<AttachmentDto>>(
+                    s.Attachments.Where(a => !a.IsDeleted).OrderByDescending(a => a.CreatedAt).ToList()),
+                ctx.Mapper.Map<IReadOnlyList<TimeEntryDto>>(
+                    s.TimeEntries.Where(te => !te.IsDeleted).OrderByDescending(te => te.StartedAt).ToList()),
                 s.TimeEntries.Where(te => !te.IsDeleted).Sum(te => te.DurationSeconds),
-                s.CreatedAt));
+                s.CreatedAt))
+            .ForAllMembers(opt => opt.Ignore());
     }
 }

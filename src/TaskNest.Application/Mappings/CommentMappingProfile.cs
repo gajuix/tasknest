@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using TaskNest.Application.Common;
 using TaskNest.Application.DTOs.Comment;
 using TaskNest.Core.Entities;
@@ -24,6 +24,9 @@ public class CommentMappingProfile : Profile
                 s.IsEdited,
                 s.ReplyToCommentId,
                 s.CreatedAt,
-                s.UpdatedAt));
+                s.UpdatedAt))
+            .ForAllMembers(opt => opt.Ignore());
     }
 }
+
+

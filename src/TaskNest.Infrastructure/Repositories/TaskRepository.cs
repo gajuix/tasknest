@@ -31,6 +31,7 @@ public class TaskRepository : GenericRepository<TaskItem>, ITaskRepository
                 .ThenInclude(tl => tl.Label)
             .Include(t => t.TimeEntries.Where(te => !te.IsDeleted))
             .Include(t => t.Comments.Where(c => !c.IsDeleted))
+                .ThenInclude(c => c.AuthorUser)
             .Include(t => t.Attachments.Where(a => !a.IsDeleted))
             .FirstOrDefaultAsync(t => t.Id == id, ct);
     }

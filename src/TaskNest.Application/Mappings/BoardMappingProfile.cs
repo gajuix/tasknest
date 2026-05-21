@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using TaskNest.Application.DTOs.Board;
 using TaskNest.Application.DTOs.List;
 using BoardEntity = TaskNest.Core.Entities.Board;
@@ -11,7 +11,8 @@ public class BoardMappingProfile : Profile
     {
         CreateMap<BoardEntity, BoardDto>()
             .ConstructUsing(s => new BoardDto(
-                s.Id, s.Name, s.Description, s.Position, s.ProjectId, s.CreatedAt));
+                s.Id, s.Name, s.Description, s.Position, s.ProjectId, s.CreatedAt))
+            .ForAllMembers(opt => opt.Ignore());
 
         CreateMap<BoardEntity, BoardFullDto>()
             .ConstructUsing((s, ctx) => new BoardFullDto(
@@ -20,6 +21,9 @@ public class BoardMappingProfile : Profile
                 s.Description,
                 s.ProjectId,
                 s.Project != null ? s.Project.Name : string.Empty,
-                ctx.Mapper.Map<IReadOnlyList<ListWithTasksDto>>(s.Lists)));
+                ctx.Mapper.Map<IReadOnlyList<ListWithTasksDto>>(s.Lists)))
+            .ForAllMembers(opt => opt.Ignore());
     }
 }
+
+

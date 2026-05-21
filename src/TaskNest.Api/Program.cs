@@ -228,8 +228,11 @@ try
         });
     }
 
-    app.UseHttpsRedirection();
     app.UseCors();
+
+    // Development'ta HTTPS yönlendirmesi kapalı (HTTP profili çalışırken port bulunamıyor)
+    if (!app.Environment.IsDevelopment())
+        app.UseHttpsRedirection();
 
     // Authentication → TenantResolution → Authorization (sıra kritik)
     app.UseAuthentication();

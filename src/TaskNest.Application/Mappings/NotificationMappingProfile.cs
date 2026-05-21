@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using TaskNest.Application.Common;
 using TaskNest.Application.DTOs.Notification;
 using TaskNest.Core.Entities;
@@ -27,6 +27,9 @@ public class NotificationMappingProfile : Profile
                 s.RelatedProjectId,
                 s.IsRead,
                 s.ReadAt,
-                s.CreatedAt));
+                s.CreatedAt))
+            .ForAllMembers(opt => opt.Ignore());
     }
 }
+
+

@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using TaskNest.Application.DTOs.TimeEntry;
 using TaskNest.Core.Entities;
 
@@ -14,6 +14,9 @@ public class TimeEntryMappingProfile : Profile
                 s.StartedAt, s.EndedAt, s.DurationSeconds,
                 s.Note,
                 s.EndedAt == null, // IsRunning
-                s.CreatedAt));
+                s.CreatedAt))
+            .ForAllMembers(opt => opt.Ignore());
     }
 }
+
+

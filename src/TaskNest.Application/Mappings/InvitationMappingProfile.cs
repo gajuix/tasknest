@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using TaskNest.Application.DTOs.User;
 using TaskNest.Core.Entities;
 
@@ -18,6 +18,9 @@ public class InvitationMappingProfile : Profile
                 s.ExpiresAt,
                 s.IsUsed,
                 s.TenantId,
-                s.InvitedByUserId));
+                s.InvitedByUserId))
+            .ForAllMembers(opt => opt.Ignore());
     }
 }
+
+

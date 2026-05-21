@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using TaskNest.Application.Common;
 using TaskNest.Application.DTOs.ActivityLog;
 using TaskNest.Core.Entities;
@@ -25,6 +25,9 @@ public class ActivityLogMappingProfile : Profile
                 s.ContextProjectId,
                 s.ContextWorkspaceId,
                 s.MetadataJson,
-                s.CreatedAt));
+                s.CreatedAt))
+            .ForAllMembers(opt => opt.Ignore());
     }
 }
+
+

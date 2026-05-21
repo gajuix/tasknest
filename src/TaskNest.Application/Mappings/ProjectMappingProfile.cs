@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using TaskNest.Application.Common;
 using TaskNest.Application.DTOs.Project;
 using ProjectEntity = TaskNest.Core.Entities.Project;
@@ -10,7 +10,7 @@ public class ProjectMappingProfile : Profile
 {
     public ProjectMappingProfile()
     {
-        // Positional record → ConstructUsing zorunlu (AutoMapper v12 ForMember + record sorunu)
+        // Positional record â†’ ConstructUsing zorunlu (AutoMapper v12 ForMember + record sorunu)
         // TaskCount/CompletedTaskCount ve MyRole service'te override edilir
         CreateMap<ProjectEntity, ProjectDto>()
             .ConstructUsing(s => new ProjectDto(
@@ -22,10 +22,11 @@ public class ProjectMappingProfile : Profile
                 s.Status.ToString(),
                 s.WorkspaceId,
                 s.Workspace != null ? s.Workspace.Name : string.Empty,
-                0,            // TaskCount — service'te override
-                0,            // CompletedTaskCount — service'te override
-                string.Empty, // MyRole — service'te override
-                s.CreatedAt));
+                0,            // TaskCount â€” service'te override
+                0,            // CompletedTaskCount â€” service'te override
+                string.Empty, // MyRole â€” service'te override
+                s.CreatedAt))
+            .ForAllMembers(opt => opt.Ignore());
 
         CreateMap<ProjectEntity, ProjectDetailDto>()
             .ConstructUsing((s, ctx) => new ProjectDetailDto(
@@ -40,7 +41,8 @@ public class ProjectMappingProfile : Profile
                 s.StartDate,
                 s.EndDate,
                 s.CreatedAt,
-                ctx.Mapper.Map<IReadOnlyList<ProjectMemberDto>>(s.Members)));
+                ctx.Mapper.Map<IReadOnlyList<ProjectMemberDto>>(s.Members)))
+            .ForAllMembers(opt => opt.Ignore());
 
         CreateMap<ProjectMemberEntity, ProjectMemberDto>()
             .ConstructUsing((s, ctx) => new ProjectMemberDto(
@@ -50,6 +52,9 @@ public class ProjectMappingProfile : Profile
                 s.User != null ? s.User.FirstName : string.Empty,
                 s.User != null ? s.User.LastName : string.Empty,
                 s.User != null ? (s.User.AvatarUrl ?? GravatarHelper.GetUrl(s.User.Email, 200)) : string.Empty,
-                s.Role));
+                s.Role))
+            .ForAllMembers(opt => opt.Ignore());
     }
 }
+
+

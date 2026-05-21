@@ -1,4 +1,4 @@
-using AutoMapper;
+﻿using AutoMapper;
 using TaskNest.Application.DTOs.Label;
 using LabelEntity = TaskNest.Core.Entities.Label;
 
@@ -9,6 +9,9 @@ public class LabelMappingProfile : Profile
     public LabelMappingProfile()
     {
         CreateMap<LabelEntity, LabelDto>()
-            .ConstructUsing(s => new LabelDto(s.Id, s.Name, s.Color, s.ProjectId));
+            .ConstructUsing(s => new LabelDto(s.Id, s.Name, s.Color, s.ProjectId))
+            .ForAllMembers(opt => opt.Ignore());
     }
 }
+
+
