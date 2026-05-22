@@ -4,7 +4,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { forkJoin, of, catchError } from 'rxjs';
+import { of, catchError } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
 import { CurrentUserService } from '../../../core/current-user/current-user.service';
 import { ApiConfig } from '../../../core/http/api-config';
@@ -214,9 +214,15 @@ export class DashboardPage implements OnInit {
   });
 
   ngOnInit(): void {
+    // Görevleri user$ beklemeden yükle — JWT interceptor sunucu tarafında kullanıcıyı belirler
+    this.loadTasks();
+
+    // Kullanıcı bilgisi gelince aktivite yükle ve hoşgeldin mesajını güncelle
     this.currentUserSvc.user$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(u => {
       this.currentUser.set(u);
-      if (u) this.loadData(u.id);
+      if (u && this.activityLoading()) {
+        this.loadActivity(u.id);
+      }
     });
 
     this.workspacesService.workspaces$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(list => {
@@ -224,31 +230,35 @@ export class DashboardPage implements OnInit {
     });
   }
 
-  private loadData(userId: string): void {
-    const now = new Date();
-    const in7Days = new Date(now.getTime() + 7 * 24 * 3600 * 1000).toISOString();
+  private loadTasks(): void {
+    const in7Days = new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString();
 
-    forkJoin({
-      tasks: this.http.get<PagedResult<TaskDto>>(
-        `${this.api.baseUrl}/api/tasks/my-tasks?status=open&pageSize=5`
-      ).pipe(catchError(() => of({ items: [], totalCount: 0, page: 1, pageSize: 5, totalPages: 0 }))),
-      activity: this.http.get<PagedResult<ActivityLogDto>>(
-        `${this.api.baseUrl}/api/activity/by-user/${userId}?pageSize=10`
-      ).pipe(catchError(() => of({ items: [], totalCount: 0, page: 1, pageSize: 10, totalPages: 0 }))),
-    }).pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(({ tasks, activity }) => {
-        this.recentTasks.set(tasks.items);
-        this.openTaskCount.set(tasks.totalCount);
-        this.activities.set(activity.items);
+    this.http.get<PagedResult<TaskDto>>(
+      `${this.api.baseUrl}/api/tasks/my-tasks?status=open&pageSize=5`
+    ).pipe(
+      catchError(() => of({ items: [], totalCount: 0, page: 1, pageSize: 5, totalPages: 0 })),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(tasks => {
+      this.recentTasks.set(tasks.items);
+      this.openTaskCount.set(tasks.totalCount);
+      const upcoming = tasks.items.filter(t =>
+        t.dueDate && new Date(t.dueDate) <= new Date(in7Days)
+      ).length;
+      this.upcomingCount.set(upcoming);
+      this.tasksLoading.set(false);
+    });
+  }
 
-        const upcoming = tasks.items.filter(t =>
-          t.dueDate && new Date(t.dueDate) <= new Date(in7Days)
-        ).length;
-        this.upcomingCount.set(upcoming);
-
-        this.tasksLoading.set(false);
-        this.activityLoading.set(false);
-      });
+  private loadActivity(userId: string): void {
+    this.http.get<PagedResult<ActivityLogDto>>(
+      `${this.api.baseUrl}/api/activity/by-user/${userId}?pageSize=10`
+    ).pipe(
+      catchError(() => of({ items: [], totalCount: 0, page: 1, pageSize: 10, totalPages: 0 })),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(result => {
+      this.activities.set(result.items);
+      this.activityLoading.set(false);
+    });
   }
 
   protected isOverdue(dueDate: string): boolean {

@@ -8,6 +8,7 @@ import { HttpClient } from '@angular/common/http';
 import { LucideCheckSquare, LucideSquare } from '@lucide/angular';
 import { ApiConfig } from '../../../core/http/api-config';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
+import { AvatarComponent } from '../../../shared/components/avatar/avatar.component';
 import { TimeAgoPipe } from '../../../shared/pipes/time-ago.pipe';
 import { TaskDto, PagedResult } from '../../../shared/types/api-types';
 
@@ -19,7 +20,7 @@ const PRIORITY_LABELS: Record<string, string> = {
   selector: 'tn-my-tasks-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, PageHeaderComponent, TimeAgoPipe, LucideCheckSquare, LucideSquare],
+  imports: [FormsModule, PageHeaderComponent, AvatarComponent, TimeAgoPipe, LucideCheckSquare, LucideSquare],
   template: `
     <tn-page-header title="Görevlerim" />
 
@@ -64,6 +65,7 @@ const PRIORITY_LABELS: Record<string, string> = {
             <th style="width:32px;"></th>
             <th>Görev</th>
             <th>Öncelik</th>
+            <th>Atanan</th>
             <th>Bitiş</th>
           </tr>
         </thead>
@@ -86,6 +88,18 @@ const PRIORITY_LABELS: Record<string, string> = {
                 <span class="badge" [class]="priorityBadge(task.priority)">
                   {{ PRIORITY_LABELS[task.priority] ?? task.priority }}
                 </span>
+              </td>
+              <td>
+                @if (task.assignee) {
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <tn-avatar [user]="task.assignee" [size]="22" />
+                    <span style="font-size:12px;color:var(--text-secondary);">
+                      {{ task.assignee.firstName }} {{ task.assignee.lastName }}
+                    </span>
+                  </div>
+                } @else {
+                  <span style="font-size:12px;color:var(--text-tertiary);">—</span>
+                }
               </td>
               <td style="font-size:12px;" [class.text-danger]="isOverdue(task)">
                 {{ task.dueDate ? (task.dueDate | timeAgo) : '—' }}

@@ -7,7 +7,7 @@ import { FormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { HttpClient } from '@angular/common/http';
 import { finalize } from 'rxjs';
-import { LucideX, LucideUser, LucideSend } from '@lucide/angular';
+import { LucideX, LucideUser, LucideSend, LucideChevronDown } from '@lucide/angular';
 import { AvatarComponent } from '../../../shared/components/avatar/avatar.component';
 import { TimeAgoPipe } from '../../../shared/pipes/time-ago.pipe';
 import { MentionInputComponent } from '../../../shared/components/mention-input/mention-input.component';
@@ -17,7 +17,8 @@ import { TimeEntryWidgetComponent } from './time-entry-widget.component';
 import { ApiConfig } from '../../../core/http/api-config';
 import { CommentsService } from '../../../features/tasks/comments.service';
 import { BoardsService } from '../boards.service';
-import { TaskDetailDto, CommentDto, UpdateTaskDto } from '../../../shared/types/api-types';
+import { ClickOutsideDirective } from '../../../shared/directives/click-outside.directive';
+import { ProjectMemberDto, TaskDetailDto, CommentDto, UpdateTaskDto } from '../../../shared/types/api-types';
 import { TaskPriority } from '../../../shared/types/enums';
 
 export interface TaskDetailDialogData { taskId: string; }
@@ -34,7 +35,8 @@ const PRIORITY_LABELS: Record<string, string> = {
   imports: [
     FormsModule, AvatarComponent, TimeAgoPipe, MentionInputComponent,
     SubtaskListComponent, AttachmentsWidgetComponent, TimeEntryWidgetComponent,
-    LucideX, LucideUser, LucideSend,
+    LucideX, LucideUser, LucideSend, LucideChevronDown,
+    ClickOutsideDirective,
   ],
   template: `
     <!-- Dialog kapsayıcı -->
@@ -153,17 +155,39 @@ const PRIORITY_LABELS: Record<string, string> = {
           <!-- Sağ kolon -->
           <div class="td-right">
             <!-- Atanan -->
-            <div class="td-field">
+            <div class="td-field" style="position:relative;">
               <div class="td-field-label">Atanan</div>
-              @if (task()!.assignee) {
-                <div class="td-assignee">
-                  <tn-avatar [user]="task()!.assignee!" [size]="24" />
+              <button class="assignee-btn" (click)="toggleAssigneePicker()">
+                @if (task()!.assignee) {
+                  <tn-avatar [user]="task()!.assignee!" [size]="22" />
                   <span>{{ task()!.assignee!.firstName }} {{ task()!.assignee!.lastName }}</span>
+                } @else {
+                  <svg lucideUser [size]="13" />
+                  <span style="color:var(--text-tertiary)">Atanmamış</span>
+                }
+                <svg lucideChevronDown [size]="12" style="margin-left:auto;color:var(--text-tertiary);" />
+              </button>
+
+              @if (showAssigneePicker()) {
+                <div class="assignee-dropdown" tnClickOutside (clickOutside)="showAssigneePicker.set(false)">
+                  <!-- Kimse seçeneği -->
+                  <button class="assignee-option" (click)="assignTo(null)">
+                    <svg lucideUser [size]="16" style="color:var(--text-tertiary);" />
+                    <span style="color:var(--text-tertiary)">Kimse (atamayı kaldır)</span>
+                  </button>
+                  <div style="height:1px;background:var(--border-subtle);margin:2px 0;"></div>
+                  @for (m of projectMembers(); track m.userId) {
+                    <button class="assignee-option"
+                            [class.active]="task()!.assigneeUserId === m.userId"
+                            (click)="assignTo(m.userId)">
+                      <tn-avatar [user]="{ firstName: m.firstName, lastName: m.lastName, avatarUrl: m.avatarUrl }" [size]="22" />
+                      <span>{{ m.firstName }} {{ m.lastName }}</span>
+                    </button>
+                  }
+                  @if (!projectMembers().length) {
+                    <p style="padding:8px 12px;font-size:12px;color:var(--text-tertiary);margin:0;">Üye yükleniyor...</p>
+                  }
                 </div>
-              } @else {
-                <span class="td-field-empty">
-                  <svg lucideUser [size]="13" /> Atanmamış
-                </span>
               }
             </div>
 
@@ -371,6 +395,31 @@ const PRIORITY_LABELS: Record<string, string> = {
 
     .td-assignee { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; color: var(--text-primary); }
 
+    .assignee-btn {
+      display: flex; align-items: center; gap: 6px;
+      width: 100%; padding: 5px 8px;
+      border: 1px solid var(--border-default); border-radius: var(--radius-md);
+      background: var(--bg-card); cursor: pointer; font-size: 13px;
+      color: var(--text-primary); transition: border-color 120ms;
+      &:hover { border-color: var(--border-strong); }
+    }
+
+    .assignee-dropdown {
+      position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+      background: var(--bg-card); border: 1px solid var(--border-default);
+      border-radius: var(--radius-md); box-shadow: var(--shadow-md);
+      z-index: var(--z-dropdown); max-height: 200px; overflow-y: auto;
+    }
+
+    .assignee-option {
+      display: flex; align-items: center; gap: 8px;
+      width: 100%; padding: 7px 10px;
+      background: none; border: none; cursor: pointer; font-size: 13px;
+      color: var(--text-primary); text-align: left; transition: background 120ms;
+      &:hover { background: var(--bg-subtle); }
+      &.active { background: var(--accent-subtle); color: var(--accent); }
+    }
+
     .td-field-empty { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--text-tertiary); }
 
     .td-date-input {
@@ -426,6 +475,10 @@ export class TaskDetailDialogComponent implements OnInit {
   protected titleDraft   = '';
   protected descDraft    = '';
   protected commentDraft = ''; // Bug 1: (valueChange) ile senkronize edilir
+
+  // Assignee picker state
+  protected showAssigneePicker = signal(false);
+  protected projectMembers     = signal<ProjectMemberDto[]>([]);
 
   // Bug 3b: 'Critical' → 'Urgent' (backend enum değeri)
   protected readonly priorities      = ['Low', 'Normal', 'High', 'Urgent'];
@@ -503,6 +556,38 @@ export class TaskDetailDialogComponent implements OnInit {
   }
 
   protected dueDateValue = () => this.task()?.dueDate?.substring(0, 10) ?? '';
+
+  // ── Assignee picker ──────────────────────────────────────────────────────
+
+  protected toggleAssigneePicker(): void {
+    if (!this.showAssigneePicker() && !this.projectMembers().length) {
+      this.loadProjectMembers();
+    }
+    this.showAssigneePicker.update(v => !v);
+  }
+
+  private loadProjectMembers(): void {
+    const projectId = this.task()?.projectId;
+    if (!projectId) return;
+    this.http.get<{ members: ProjectMemberDto[] }>(
+      `${this.api.baseUrl}/api/projects/${projectId}`
+    ).pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(res => this.projectMembers.set((res as any).members ?? []));
+  }
+
+  protected assignTo(userId: string | null): void {
+    const t = this.task();
+    if (!t) return;
+    this.showAssigneePicker.set(false);
+    this.http.patch<TaskDetailDto>(
+      `${this.api.baseUrl}/api/tasks/${this.data.taskId}/assign`,
+      { assigneeUserId: userId }
+    ).pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(updated => {
+        this.task.update(prev => prev ? { ...prev, ...updated } : prev);
+        this.boardsService.applyTaskUpdated(updated as any);
+      });
+  }
 
   // ── Comment ──────────────────────────────────────────────────────────────
 
