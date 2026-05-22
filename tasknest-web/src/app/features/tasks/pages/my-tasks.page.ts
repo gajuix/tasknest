@@ -90,11 +90,16 @@ const PRIORITY_LABELS: Record<string, string> = {
                 </span>
               </td>
               <td>
-                @if (task.assignee) {
-                  <div style="display:flex;align-items:center;gap:6px;">
-                    <tn-avatar [user]="task.assignee" [size]="22" />
+                @if (task.assignees.length) {
+                  <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                    @for (a of task.assignees.slice(0, 3); track a.userId) {
+                      <tn-avatar [user]="a" [size]="22" style="flex-shrink:0;" />
+                    }
                     <span style="font-size:12px;color:var(--text-secondary);">
-                      {{ task.assignee.firstName }} {{ task.assignee.lastName }}
+                      {{ task.assignees[0].firstName }}
+                      @if (task.assignees.length > 1) {
+                        <span style="color:var(--text-tertiary);"> +{{ task.assignees.length - 1 }}</span>
+                      }
                     </span>
                   </div>
                 } @else {
