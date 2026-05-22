@@ -285,10 +285,10 @@ public class TaskService : ITaskService
                 new TaskAssigneeEntity { TaskItemId = taskId, UserId = assigneeId, AssignedByUserId = userId }, ct);
         }
 
-        // Primary assignee (backward compat): ilk seçilen veya null
-        task.AssigneeUserId = dto.AssigneeUserIds.FirstOrDefault() == Guid.Empty
-            ? null
-            : (Guid?)dto.AssigneeUserIds.FirstOrDefault();
+        // Primary assignee (backward compat): atanan varsa ilki, yoksa null
+        task.AssigneeUserId = dto.AssigneeUserIds.Count > 0
+            ? dto.AssigneeUserIds[0]
+            : (Guid?)null;
         _uow.Repository<TaskItemEntity>().Update(task);
 
         await _activityLogger.LogAsync(userId, ActivityAction.Assigned, "Task", task.Id, task.ProjectId, ct: ct);

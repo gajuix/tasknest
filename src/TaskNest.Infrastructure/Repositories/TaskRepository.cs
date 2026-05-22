@@ -112,8 +112,10 @@ public class TaskRepository : GenericRepository<TaskItem>, ITaskRepository
     public async Task<(IReadOnlyList<TaskItem> Tasks, int TotalCount)> GetMyTasksPagedAsync(
         Guid userId, string status, int page, int pageSize, CancellationToken ct = default)
     {
+        // Hem primary assignee hem de TaskAssignees join tablosundaki atananları kapsar
         var query = _context.TaskItems
-            .Where(t => t.AssigneeUserId == userId)
+            .Where(t => t.AssigneeUserId == userId
+                     || t.TaskAssignees.Any(ta => ta.UserId == userId && !ta.IsDeleted))
             .AsQueryable();
 
         query = status switch
@@ -126,6 +128,7 @@ public class TaskRepository : GenericRepository<TaskItem>, ITaskRepository
         var total = await query.CountAsync(ct);
         var tasks = await query
             .Include(t => t.TaskLabels.Where(tl => !tl.IsDeleted)).ThenInclude(tl => tl.Label)
+            .Include(t => t.TaskAssignees.Where(ta => !ta.IsDeleted)).ThenInclude(ta => ta.User)
             .Include(t => t.AssigneeUser)
             .OrderByDescending(t => t.CreatedAt)
             .Skip((page - 1) * pageSize)
