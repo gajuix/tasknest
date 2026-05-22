@@ -5,11 +5,19 @@ import {
   CdkDropList, CdkDrag, CdkDragDrop,
   moveItemInArray, transferArrayItem,
 } from '@angular/cdk/drag-drop';
+import { HttpClient } from '@angular/common/http';
 import { LucideMoreHorizontal } from '@lucide/angular';
 import { TaskCardComponent } from './task-card.component';
 import { AddTaskInlineComponent } from './add-task-inline.component';
 import { BoardsService } from '../boards.service';
+import { ApiConfig } from '../../../core/http/api-config';
 import { ListWithTasksDto, TaskDto } from '../../../shared/types/api-types';
+
+/** Listenin "done" tipi bir liste olup olmadığını ismine bakarak tahmin eder. */
+function isDoneList(listName: string): boolean {
+  const lower = listName.toLowerCase().trim();
+  return ['done', 'bitti', 'tamamlandı', 'tamamlandi', 'completed', 'finish', 'finished', 'closed'].some(w => lower.includes(w));
+}
 
 @Component({
   selector: 'tn-board-list-column',
@@ -134,14 +142,15 @@ export class BoardListColumnComponent {
   taskClick   = output<string>();
 
   private boardsService = inject(BoardsService);
+  private http          = inject(HttpClient);
+  private api           = inject(ApiConfig);
 
   protected onDrop(event: CdkDragDrop<TaskDto[]>): void {
     const task = event.previousContainer.data[event.previousIndex];
-
-    // Snapshot CDK mutation'dan ÖNCE alınmalı (rollback için)
     const snapshot = this.boardsService.snapshotBoard();
+    const crossList = event.previousContainer !== event.container;
 
-    if (event.previousContainer === event.container) {
+    if (!crossList) {
       moveItemInArray(event.container.data, event.previousIndex, event.currentIndex);
     } else {
       transferArrayItem(
@@ -152,11 +161,27 @@ export class BoardListColumnComponent {
       );
     }
 
-    const newIndex    = event.currentIndex;
-    const targetTasks = event.container.data;
-    const afterTaskId = newIndex > 0 ? targetTasks[newIndex - 1].id : null;
+    const newIndex     = event.currentIndex;
+    const targetTasks  = event.container.data;
+    const afterTaskId  = newIndex > 0 ? targetTasks[newIndex - 1].id : null;
     const targetListId = event.container.id.replace('list-', '');
 
     this.boardsService.moveTask(task.id, { targetListId, afterTaskId }, snapshot);
+
+    // Done listesine taşındıysa görevi otomatik tamamla
+    if (crossList && isDoneList(this.list().name) && !task.isCompleted) {
+      this.http.patch<TaskDto>(
+        `${this.api.baseUrl}/api/tasks/${task.id}/complete`,
+        { isCompleted: true }
+      ).subscribe(updated => this.boardsService.applyTaskUpdated(updated));
+    }
+
+    // Done dışı listeye taşındıysa tamamlanmış görevi yeniden aç
+    if (crossList && !isDoneList(this.list().name) && task.isCompleted) {
+      this.http.patch<TaskDto>(
+        `${this.api.baseUrl}/api/tasks/${task.id}/complete`,
+        { isCompleted: false }
+      ).subscribe(updated => this.boardsService.applyTaskUpdated(updated));
+    }
   }
 }
