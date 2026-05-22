@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, tap } from 'rxjs';
+import { BehaviorSubject, EMPTY, Observable, catchError, tap } from 'rxjs';
 import { ApiConfig } from '../../core/http/api-config';
 import { ToastService } from '../../shared/components/toast/toast.service';
 import {
@@ -73,17 +73,19 @@ export class BoardsService {
    * Drag-drop sonrası çağrılır. CDK zaten dizi manipulation yaptı.
    * API başarısız olursa snapshot ile rollback yapılır.
    */
-  moveTask(taskId: string, dto: MoveTaskDto, snapshot: BoardFullDto | null): void {
-    this.notifyBoardChanged(); // OnPush için yeni referans yay
-
-    this.http
-      .patch<void>(`${this.api.baseUrl}/api/tasks/${taskId}/move`, dto)
-      .subscribe({
-        error: () => {
-          if (snapshot) this._currentBoard$.next(snapshot);
-          this.toast.error('Görev taşınamadı, değişiklik geri alındı.');
-        },
-      });
+  /**
+   * Drag-drop sonrası çağrılır. Observable döner — zincirlenebilir.
+   * Hata durumunda snapshot ile rollback yapılır.
+   */
+  moveTask(taskId: string, dto: MoveTaskDto, snapshot: BoardFullDto | null): Observable<void> {
+    this.notifyBoardChanged();
+    return this.http.patch<void>(`${this.api.baseUrl}/api/tasks/${taskId}/move`, dto).pipe(
+      catchError(() => {
+        if (snapshot) this._currentBoard$.next(snapshot);
+        this.toast.error('Görev taşınamadı, değişiklik geri alındı.');
+        return EMPTY;
+      })
+    );
   }
 
   clearBoard(): void {

@@ -6,6 +6,7 @@ import {
   moveItemInArray, transferArrayItem,
 } from '@angular/cdk/drag-drop';
 import { HttpClient } from '@angular/common/http';
+import { switchMap, EMPTY } from 'rxjs';
 import { LucideMoreHorizontal } from '@lucide/angular';
 import { TaskCardComponent } from './task-card.component';
 import { AddTaskInlineComponent } from './add-task-inline.component';
@@ -166,15 +167,19 @@ export class BoardListColumnComponent {
     const afterTaskId  = newIndex > 0 ? targetTasks[newIndex - 1].id : null;
     const targetListId = event.container.id.replace('list-', '');
 
-    this.boardsService.moveTask(task.id, { targetListId, afterTaskId }, snapshot);
-
-    // Liste pozisyonu = tamamlanma durumu: Done→true, diğer→false
-    if (crossList) {
-      const shouldComplete = isDoneList(this.list().name);
-      this.http.patch<TaskDto>(
-        `${this.api.baseUrl}/api/tasks/${task.id}/complete`,
-        { isCompleted: shouldComplete }
-      ).subscribe(updated => this.boardsService.applyTaskUpdated(updated));
-    }
+    // /move tamamlandıktan SONRA /complete çağır — race condition önlenir
+    // (eşzamanlı çalışırsa EF Core /move, /complete'in yaptığı IsCompleted güncellemesini ezer)
+    this.boardsService.moveTask(task.id, { targetListId, afterTaskId }, snapshot).pipe(
+      switchMap(() => {
+        if (!crossList) return EMPTY;
+        const shouldComplete = isDoneList(this.list().name);
+        return this.http.patch<TaskDto>(
+          `${this.api.baseUrl}/api/tasks/${task.id}/complete`,
+          { isCompleted: shouldComplete }
+        );
+      })
+    ).subscribe(updated => {
+      if (updated) this.boardsService.applyTaskUpdated(updated);
+    });
   }
 }
