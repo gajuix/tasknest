@@ -168,19 +168,12 @@ export class BoardListColumnComponent {
 
     this.boardsService.moveTask(task.id, { targetListId, afterTaskId }, snapshot);
 
-    // Done listesine taşındıysa görevi otomatik tamamla
-    if (crossList && isDoneList(this.list().name) && !task.isCompleted) {
+    // Liste pozisyonu = tamamlanma durumu: Done→true, diğer→false
+    if (crossList) {
+      const shouldComplete = isDoneList(this.list().name);
       this.http.patch<TaskDto>(
         `${this.api.baseUrl}/api/tasks/${task.id}/complete`,
-        { isCompleted: true }
-      ).subscribe(updated => this.boardsService.applyTaskUpdated(updated));
-    }
-
-    // Done dışı listeye taşındıysa tamamlanmış görevi yeniden aç
-    if (crossList && !isDoneList(this.list().name) && task.isCompleted) {
-      this.http.patch<TaskDto>(
-        `${this.api.baseUrl}/api/tasks/${task.id}/complete`,
-        { isCompleted: false }
+        { isCompleted: shouldComplete }
       ).subscribe(updated => this.boardsService.applyTaskUpdated(updated));
     }
   }
