@@ -8,8 +8,7 @@ namespace TaskNest.Application.DTOs.Task;
 
 /// <summary>
 /// GET /api/tasks/{id} tam detay yanıtı.
-/// Subtasks, Comments, Attachments, TimeEntries doğrudan gömülüdür —
-/// frontend ek istek yapmadan dialog'u render edebilir.
+/// Subtasks, Comments, Attachments, TimeEntries ve Assignees doğrudan gömülüdür.
 /// </summary>
 public record TaskDetailDto(
     Guid Id,
@@ -30,6 +29,7 @@ public record TaskDetailDto(
     string CreatedByName,
     int EstimatedMinutes,
     IReadOnlyList<LabelDto> Labels,
+    IReadOnlyList<AssigneeDto> Assignees,
     IReadOnlyList<SubtaskDto> Subtasks,
     IReadOnlyList<CommentDto> Comments,
     IReadOnlyList<AttachmentDto> Attachments,

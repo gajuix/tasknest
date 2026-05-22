@@ -17,6 +17,7 @@ public interface ITaskService
     Task<TaskDto> MoveAsync(Guid userId, Guid taskId, MoveTaskDto dto, CancellationToken ct = default);
 
     Task<TaskDto> AssignAsync(Guid userId, Guid taskId, AssignTaskDto dto, CancellationToken ct = default);
+    Task<TaskDto> UpdateAssigneesAsync(Guid userId, Guid taskId, UpdateAssigneesDto dto, CancellationToken ct = default);
     Task<TaskDto> CompleteAsync(Guid userId, Guid taskId, CompleteTaskDto dto, CancellationToken ct = default);
     Task<TaskDto> UpdateLabelsAsync(Guid userId, Guid taskId, UpdateTaskLabelsDto dto, CancellationToken ct = default);
     Task DeleteAsync(Guid userId, Guid taskId, CancellationToken ct = default);

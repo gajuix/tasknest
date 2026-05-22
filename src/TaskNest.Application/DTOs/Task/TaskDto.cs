@@ -19,4 +19,5 @@ public record TaskDto(
     string? AssigneeAvatarUrl,
     int EstimatedMinutes,
     IReadOnlyList<LabelDto> Labels,
+    IReadOnlyList<AssigneeDto> Assignees,
     DateTime CreatedAt);

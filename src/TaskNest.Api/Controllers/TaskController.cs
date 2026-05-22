@@ -55,11 +55,19 @@ public class TaskController : ControllerBase
         return Ok(result);
     }
 
-    /// <summary>Görevi kullanıcıya atar (null → unassign).</summary>
+    /// <summary>Görevi tek kullanıcıya atar (null → unassign). Backward compat.</summary>
     [HttpPatch("{id}/assign")]
     public async Task<IActionResult> Assign(Guid id, [FromBody] AssignTaskDto dto, CancellationToken ct)
     {
         var result = await _taskService.AssignAsync(_currentUser.UserId, id, dto, ct);
+        return Ok(result);
+    }
+
+    /// <summary>Görevin tüm atananlarını değiştirir (boş liste = kimse atanmamış).</summary>
+    [HttpPut("{id}/assignees")]
+    public async Task<IActionResult> UpdateAssignees(Guid id, [FromBody] UpdateAssigneesDto dto, CancellationToken ct)
+    {
+        var result = await _taskService.UpdateAssigneesAsync(_currentUser.UserId, id, dto, ct);
         return Ok(result);
     }
 

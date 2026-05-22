@@ -11,6 +11,7 @@ using TaskNest.Core.Exceptions;
 using TaskNest.Core.Interfaces;
 using ListEntity = TaskNest.Core.Entities.List;
 using TaskItemEntity = TaskNest.Core.Entities.TaskItem;
+using TaskAssigneeEntity = TaskNest.Core.Entities.TaskAssignee;
 using TaskLabelEntity = TaskNest.Core.Entities.TaskLabel;
 using UserEntity = TaskNest.Core.Entities.User;
 
@@ -227,22 +228,79 @@ public class TaskService : ITaskService
 
         await _auth.EnsureCanAccessProjectAsync(userId, task.ProjectId, ct);
 
+        // Backward compat: primary assignee güncellenir
         task.AssigneeUserId = dto.AssigneeUserId;
         _uow.Repository<TaskItemEntity>().Update(task);
+
+        // TaskAssignees tablosunu senkronize et (tek kişilik atama)
+        var assigneeRepo = _uow.Repository<TaskAssigneeEntity>();
+        if (assigneeRepo != null)
+        {
+            var existingAssignees = await assigneeRepo.FindAsync(ta => ta.TaskItemId == taskId, ct);
+            foreach (var a in existingAssignees ?? []) assigneeRepo.Remove(a);
+
+            if (dto.AssigneeUserId.HasValue)
+            {
+                await assigneeRepo.AddAsync(new TaskAssigneeEntity
+                {
+                    TaskItemId = taskId,
+                    UserId = dto.AssigneeUserId.Value,
+                    AssignedByUserId = userId,
+                }, ct);
+            }
+        }
+
         var assignAction = dto.AssigneeUserId.HasValue ? ActivityAction.Assigned : ActivityAction.Unassigned;
-        await _activityLogger.LogAsync(userId, assignAction, "Task", task.Id,
-            task.ProjectId, ct: ct);
+        await _activityLogger.LogAsync(userId, assignAction, "Task", task.Id, task.ProjectId, ct: ct);
         await _uow.SaveChangesAsync(ct);
 
         var savedAssign = await _uow.Tasks.GetByIdWithDetailsAsync(taskId, ct) ?? task;
         var assignDto = _mapper.Map<TaskDto>(savedAssign);
 
-        // Phase 3.9: broadcast TaskUpdated (assignment değişikliği)
         var assignBoardId = await GetBoardIdForTaskAsync(task, ct);
         if (assignBoardId != Guid.Empty)
             await _broadcaster.BroadcastTaskUpdatedAsync(assignBoardId, assignDto, ct);
 
         return assignDto;
+    }
+
+    /// <summary>Bir görevin atananlarını tamamen değiştirir. İlk atanan primary assignee olur.</summary>
+    public async Task<TaskDto> UpdateAssigneesAsync(
+        Guid userId, Guid taskId, UpdateAssigneesDto dto, CancellationToken ct = default)
+    {
+        var task = await _uow.Tasks.GetByIdAsync(taskId, ct)
+            ?? throw new EntityNotFoundException("Task", taskId);
+
+        await _auth.EnsureCanAccessProjectAsync(userId, task.ProjectId, ct);
+
+        // Mevcut tüm atananları kaldır
+        var existing = await _uow.Repository<TaskAssigneeEntity>()
+            .FindAsync(ta => ta.TaskItemId == taskId, ct);
+        foreach (var a in existing ?? []) _uow.Repository<TaskAssigneeEntity>().Remove(a);
+
+        // Yeni atananları ekle
+        foreach (var assigneeId in dto.AssigneeUserIds.Distinct())
+        {
+            await _uow.Repository<TaskAssigneeEntity>().AddAsync(
+                new TaskAssigneeEntity { TaskItemId = taskId, UserId = assigneeId, AssignedByUserId = userId }, ct);
+        }
+
+        // Primary assignee (backward compat): ilk seçilen veya null
+        task.AssigneeUserId = dto.AssigneeUserIds.FirstOrDefault() == Guid.Empty
+            ? null
+            : (Guid?)dto.AssigneeUserIds.FirstOrDefault();
+        _uow.Repository<TaskItemEntity>().Update(task);
+
+        await _activityLogger.LogAsync(userId, ActivityAction.Assigned, "Task", task.Id, task.ProjectId, ct: ct);
+        await _uow.SaveChangesAsync(ct);
+
+        var saved = await _uow.Tasks.GetByIdWithDetailsAsync(taskId, ct) ?? task;
+        var taskDto = _mapper.Map<TaskDto>(saved);
+
+        var boardId = await GetBoardIdForTaskAsync(task, ct);
+        if (boardId != Guid.Empty) await _broadcaster.BroadcastTaskUpdatedAsync(boardId, taskDto, ct);
+
+        return taskDto;
     }
 
     public async Task<TaskDto> CompleteAsync(

@@ -42,6 +42,14 @@ public class TaskMappingProfile : Profile
                     .Where(tl => !tl.IsDeleted && tl.Label != null)
                     .Select(tl => new LabelDto(tl.Label!.Id, tl.Label.Name, tl.Label.Color, tl.Label.ProjectId))
                     .ToList(),
+                s.TaskAssignees
+                    .Where(ta => !ta.IsDeleted && ta.User != null)
+                    .Select(ta => new AssigneeDto(
+                        ta.UserId,
+                        ta.User!.FirstName,
+                        ta.User!.LastName,
+                        ta.User!.AvatarUrl ?? GravatarHelper.GetUrl(ta.User!.Email, 200)))
+                    .ToList(),
                 s.CreatedAt))
             .ForAllMembers(opt => opt.Ignore());
 
@@ -74,6 +82,14 @@ public class TaskMappingProfile : Profile
                 s.TaskLabels
                     .Where(tl => !tl.IsDeleted && tl.Label != null)
                     .Select(tl => new LabelDto(tl.Label!.Id, tl.Label.Name, tl.Label.Color, tl.Label.ProjectId))
+                    .ToList(),
+                s.TaskAssignees
+                    .Where(ta => !ta.IsDeleted && ta.User != null)
+                    .Select(ta => new AssigneeDto(
+                        ta.UserId,
+                        ta.User!.FirstName,
+                        ta.User!.LastName,
+                        ta.User!.AvatarUrl ?? GravatarHelper.GetUrl(ta.User!.Email, 200)))
                     .ToList(),
                 ctx.Mapper.Map<IReadOnlyList<SubtaskDto>>(
                     s.Subtasks.Where(st => !st.IsDeleted).OrderBy(st => st.Position).ToList()),

@@ -3,7 +3,38 @@
     "allow": [
       "Bash(dotnet build *)",
       "Bash(dotnet test *)",
-      "Bash(dotnet run *)"
+      "Bash(dotnet run *)",
+      "Bash(ng version *)",
+      "Bash(ng new *)",
+      "Bash(npm install *)",
+      "Bash(npm uninstall *)",
+      "Bash(cd d:/Projeler/tasknest/tasknest-web/src && mkdir -p styles environments app/core/auth app/core/http app/core/current-user app/shared/types app/shared/components/toast app/features/auth/pages app/features/dashboard/pages app/layouts/auth-layout)",
+      "Bash(ng build *)",
+      "Bash(ng serve *)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:4200/)",
+      "Bash(git commit -m ' *)",
+      "Bash(curl -s -X POST http://localhost:5001/api/auth/register-tenant -H \"Content-Type: application/json\" -d \"{\\\\\"companyName\\\\\":\\\\\"Test Co\\\\\",\\\\\"slug\\\\\":\\\\\"test-co\\\\\",\\\\\"email\\\\\":\\\\\"test@test.com\\\\\",\\\\\"password\\\\\":\\\\\"Test1234\\\\\",\\\\\"firstName\\\\\":\\\\\"Ada\\\\\",\\\\\"lastName\\\\\":\\\\\"Lo\\\\\"}\")",
+      "Bash(curl -s -X POST http://localhost:5001/api/auth/register-tenant -H \"Content-Type: application/json\" -d \"{\\\\\"companyName\\\\\":\\\\\"Test Co\\\\\",\\\\\"slug\\\\\":\\\\\"test-co\\\\\",\\\\\"ownerEmail\\\\\":\\\\\"test@test.com\\\\\",\\\\\"ownerPassword\\\\\":\\\\\"Test1234!\\\\\",\\\\\"ownerFirstName\\\\\":\\\\\"Ada\\\\\",\\\\\"ownerLastName\\\\\":\\\\\"Lo\\\\\"}\")",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" -X POST http://localhost:5001/api/auth/register-tenant -H \"Content-Type: application/json\" -d \"{\\\\\"companyName\\\\\":\\\\\"Test Co\\\\\",\\\\\"slug\\\\\":\\\\\"test-co\\\\\",\\\\\"ownerEmail\\\\\":\\\\\"test@test.com\\\\\",\\\\\"ownerPassword\\\\\":\\\\\"Test1234!\\\\\",\\\\\"ownerFirstName\\\\\":\\\\\"Ada\\\\\",\\\\\"ownerLastName\\\\\":\\\\\"Lo\\\\\"}\")",
+      "Bash(sqlcmd -S localhost -U sa -P emir123456 -d TaskNest -Q \"DELETE FROM RefreshTokens WHERE UserId IN \\(SELECT Id FROM Users WHERE Email IN \\('emirkaanyapici@hotmail.com','test@test.com','kaan123@deneme.com'\\)\\); DELETE FROM Users WHERE Email IN \\('emirkaanyapici@hotmail.com','test@test.com','kaan123@deneme.com'\\); DELETE FROM Tenants WHERE Slug IN \\('kaan','test-co','kaan-deneme-123'\\); PRINT 'Temizlendi';\")",
+      "Bash(sqlcmd -S localhost -U sa -P emir123456 -d TaskNest -Q \"SET QUOTED_IDENTIFIER ON; SELECT Email, Id FROM Users WHERE Email IN \\('emirkaanyapici@hotmail.com','test@test.com','kaan123@deneme.com'\\);\")",
+      "Bash(sqlcmd -S localhost -U sa -P emir123456 -d TaskNest -Q \"SET QUOTED_IDENTIFIER ON; UPDATE Users SET IsDeleted=1 WHERE Email IN \\('emirkaanyapici@hotmail.com','kaan123@deneme.com'\\); UPDATE Tenants SET IsDeleted=1 WHERE Slug IN \\('kaan','kaan-deneme-123'\\); PRINT 'Soft-deleted';\")",
+      "Bash(curl -s -X POST http://localhost:5001/api/auth/register-tenant -H \"Content-Type: application/json\" -d \"{\\\\\"companyName\\\\\":\\\\\"Kaan Yazilim\\\\\",\\\\\"slug\\\\\":\\\\\"kaan\\\\\",\\\\\"ownerEmail\\\\\":\\\\\"emirkaanyapici@hotmail.com\\\\\",\\\\\"ownerPassword\\\\\":\\\\\"Test1234!\\\\\",\\\\\"ownerFirstName\\\\\":\\\\\"Emir Kaan\\\\\",\\\\\"ownerLastName\\\\\":\\\\\"Yapici\\\\\"}\")",
+      "Bash(npx tsc *)",
+      "Bash(curl -sv -X POST http://localhost:5001/api/auth/register-tenant -H \"Content-Type: application/json\" -d \"{\\\\\"companyName\\\\\":\\\\\"Kaan Yazilim\\\\\",\\\\\"slug\\\\\":\\\\\"kaan-yazilim\\\\\",\\\\\"ownerEmail\\\\\":\\\\\"emirkaanyapici@hotmail.com\\\\\",\\\\\"ownerPassword\\\\\":\\\\\"Test1234!\\\\\",\\\\\"ownerFirstName\\\\\":\\\\\"Emir Kaan\\\\\",\\\\\"ownerLastName\\\\\":\\\\\"Yapici\\\\\"}\")",
+      "Bash(sqlcmd -S localhost -U sa -P emir123456 -d TaskNest -Q \"SET QUOTED_IDENTIFIER ON; UPDATE Users SET IsDeleted=1 WHERE Email='emirkaanyapici@hotmail.com'; UPDATE Tenants SET IsDeleted=1 WHERE Slug IN \\('kaan','kaan-yazilim'\\); PRINT 'OK';\")",
+      "Bash(netstat -ano)",
+      "PowerShell(Stop-Process -Id 15848 -Force)",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(d.get\\('exports', d.get\\('main', ''\\)\\)\\)\")",
+      "PowerShell(netstat -ano | Select-String \":4200|:5001|:5000\" | Where-Object { $_ -match \"LISTENING\" })",
+      "PowerShell(Stop-Process -Name dotnet -Force -ErrorAction SilentlyContinue)",
+      "Bash(git add *)",
+      "Bash(curl -s -X POST http://localhost:5001/api/auth/login -H \"Content-Type: application/json\" -d \"{\\\\\"email\\\\\":\\\\\"emirkaanyapici@gmail.com\\\\\",\\\\\"password\\\\\":\\\\\"Emir.12345\\\\\"}\")",
+      "Bash(python3 -c \"import json,sys; d=json.loads\\(sys.stdin.read\\(\\)\\); print\\('Token:', d.get\\('accessToken','NO TOKEN'\\)[:30],'...' if d.get\\('accessToken'\\) else d.get\\('errorCode','?'\\)\\)\")",
+      "Bash(dotnet ef *)"
+    ],
+    "additionalDirectories": [
+      "d:\\Projeler\\tasknest\\tasknest-web\\src"
     ]
   }
 }

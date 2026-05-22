@@ -34,4 +34,5 @@ public class TaskItem : BaseEntity, ITenantScoped
     public ICollection<Attachment> Attachments { get; set; } = new List<Attachment>();
     public ICollection<TimeEntry> TimeEntries { get; set; } = new List<TimeEntry>();
     public ICollection<TaskLabel> TaskLabels { get; set; } = new List<TaskLabel>();
+    public ICollection<TaskAssignee> TaskAssignees { get; set; } = new List<TaskAssignee>();
 }

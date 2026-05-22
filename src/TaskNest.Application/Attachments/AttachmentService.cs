@@ -98,7 +98,9 @@ public class AttachmentService : IAttachmentService
                     task.Priority.ToString(), task.DueDate, task.IsCompleted, task.CompletedAt,
                     task.Position, task.ListId, task.ProjectId, task.ExternalUuid,
                     task.AssigneeUserId, null, null, task.EstimatedMinutes,
-                    Array.Empty<DTOs.Label.LabelDto>(), task.CreatedAt), ct);
+                    Array.Empty<DTOs.Label.LabelDto>(),
+                    Array.Empty<DTOs.Task.AssigneeDto>(),
+                    task.CreatedAt), ct);
 
         // TODO Phase 3.11 (DUR 11): log activity
 

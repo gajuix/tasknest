@@ -29,6 +29,8 @@ public class TaskRepository : GenericRepository<TaskItem>, ITaskRepository
             .Include(t => t.Subtasks.Where(s => !s.IsDeleted).OrderBy(s => s.Position))
             .Include(t => t.TaskLabels.Where(tl => !tl.IsDeleted))
                 .ThenInclude(tl => tl.Label)
+            .Include(t => t.TaskAssignees.Where(ta => !ta.IsDeleted))
+                .ThenInclude(ta => ta.User)
             .Include(t => t.TimeEntries.Where(te => !te.IsDeleted))
             .Include(t => t.Comments.Where(c => !c.IsDeleted))
                 .ThenInclude(c => c.AuthorUser)

@@ -116,6 +116,17 @@ export interface AssignTaskDto {
   assigneeUserId: string | null;
 }
 
+export interface UpdateAssigneesDto {
+  assigneeUserIds: string[];
+}
+
+export interface AssigneeDto {
+  userId: string;
+  firstName: string;
+  lastName: string;
+  avatarUrl: string;
+}
+
 export interface UpdateUserProfileDto {
   firstName: string;
   lastName: string;
@@ -285,7 +296,8 @@ export interface TaskDto {
   completedAt?: string;
   estimatedMinutes: number;
   assigneeUserId?: string;
-  assignee?: AssigneeDto;
+  assignee?: AssigneeDto;   // backward compat — ilk atanan (tek kişi)
+  assignees: AssigneeDto[]; // tüm atananlar (çoklu atama)
   labels: LabelDto[];
   subtaskCount: number;
   completedSubtaskCount: number;
@@ -300,13 +312,6 @@ export interface TaskDetailDto extends TaskDto {
   comments: CommentDto[];
   attachments: AttachmentDto[];
   timeEntries: TimeEntryDto[];
-}
-
-export interface AssigneeDto {
-  id: string;
-  firstName: string;
-  lastName: string;
-  avatarUrl: string;
 }
 
 export interface CreateTaskDto {

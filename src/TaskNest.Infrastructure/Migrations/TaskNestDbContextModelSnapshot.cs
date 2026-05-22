@@ -678,6 +678,44 @@ namespace TaskNest.Infrastructure.Migrations
                     b.ToTable("Subtasks", (string)null);
                 });
 
+            modelBuilder.Entity("TaskNest.Core.Entities.TaskAssignee", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AssignedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("TaskItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("TaskItemId", "UserId")
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
+
+                    b.ToTable("TaskAssignees");
+                });
+
             modelBuilder.Entity("TaskNest.Core.Entities.TaskItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1278,6 +1316,25 @@ namespace TaskNest.Infrastructure.Migrations
                     b.Navigation("TaskItem");
                 });
 
+            modelBuilder.Entity("TaskNest.Core.Entities.TaskAssignee", b =>
+                {
+                    b.HasOne("TaskNest.Core.Entities.TaskItem", "TaskItem")
+                        .WithMany("TaskAssignees")
+                        .HasForeignKey("TaskItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TaskNest.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("TaskItem");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("TaskNest.Core.Entities.TaskItem", b =>
                 {
                     b.HasOne("TaskNest.Core.Entities.User", "AssigneeUser")
@@ -1430,6 +1487,8 @@ namespace TaskNest.Infrastructure.Migrations
                     b.Navigation("Comments");
 
                     b.Navigation("Subtasks");
+
+                    b.Navigation("TaskAssignees");
 
                     b.Navigation("TaskLabels");
 

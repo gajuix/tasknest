@@ -44,6 +44,7 @@ public class TaskNestDbContext : DbContext
     public DbSet<TimeEntry> TimeEntries => Set<TimeEntry>();
     public DbSet<Label> Labels => Set<Label>();
     public DbSet<TaskLabel> TaskLabels => Set<TaskLabel>();
+    public DbSet<TaskAssignee> TaskAssignees => Set<TaskAssignee>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
@@ -105,6 +106,13 @@ public class TaskNestDbContext : DbContext
 
         modelBuilder.Entity<TaskLabel>().HasQueryFilter(e =>
             !e.IsDeleted && (_tenantProvider.TenantId == null || e.TenantId == _tenantProvider.TenantId));
+
+        // TaskAssignee — soft-delete only (TenantId yok, TaskItem üzerinden izole edilir)
+        modelBuilder.Entity<TaskAssignee>().HasQueryFilter(e => !e.IsDeleted);
+        modelBuilder.Entity<TaskAssignee>()
+            .HasIndex(ta => new { ta.TaskItemId, ta.UserId })
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
 
         modelBuilder.Entity<Notification>().HasQueryFilter(e =>
             !e.IsDeleted && (_tenantProvider.TenantId == null || e.TenantId == _tenantProvider.TenantId));

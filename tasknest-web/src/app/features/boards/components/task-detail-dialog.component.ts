@@ -154,39 +154,67 @@ const PRIORITY_LABELS: Record<string, string> = {
 
           <!-- Sağ kolon -->
           <div class="td-right">
-            <!-- Atanan -->
+            <!-- Atanan(lar) -->
             <div class="td-field" style="position:relative;">
               <div class="td-field-label">Atanan</div>
-              <button class="assignee-btn" (click)="toggleAssigneePicker()">
-                @if (task()!.assignee) {
-                  <tn-avatar [user]="task()!.assignee!" [size]="22" />
-                  <span>{{ task()!.assignee!.firstName }} {{ task()!.assignee!.lastName }}</span>
+
+              <!-- Mevcut atananlar — avatar stack -->
+              <div class="assignee-list" (click)="toggleAssigneePicker()">
+                @if ((task()!.assignees ?? []).length) {
+                  <div class="avatar-stack">
+                    @for (a of (task()!.assignees ?? []).slice(0, 4); track a.userId) {
+                      <tn-avatar [user]="{ firstName: a.firstName, lastName: a.lastName, avatarUrl: a.avatarUrl }"
+                                 [size]="24" class="stacked-avatar" />
+                    }
+                    @if ((task()!.assignees ?? []).length > 4) {
+                      <span class="avatar-more">+{{ (task()!.assignees ?? []).length - 4 }}</span>
+                    }
+                  </div>
+                  <span class="assignee-names">
+                    {{ (task()!.assignees ?? [])[0].firstName }}
+                    @if ((task()!.assignees ?? []).length > 1) {
+                      <span style="color:var(--text-tertiary)"> +{{ (task()!.assignees ?? []).length - 1 }}</span>
+                    }
+                  </span>
                 } @else {
-                  <svg lucideUser [size]="13" />
-                  <span style="color:var(--text-tertiary)">Atanmamış</span>
+                  <svg lucideUser [size]="13" style="color:var(--text-tertiary);" />
+                  <span style="color:var(--text-tertiary);font-size:13px;">Atanmamış</span>
                 }
                 <svg lucideChevronDown [size]="12" style="margin-left:auto;color:var(--text-tertiary);" />
-              </button>
+              </div>
 
               @if (showAssigneePicker()) {
-                <div class="assignee-dropdown" tnClickOutside (clickOutside)="showAssigneePicker.set(false)">
-                  <!-- Kimse seçeneği -->
-                  <button class="assignee-option" (click)="assignTo(null)">
+                <div class="assignee-dropdown" tnClickOutside (clickOutside)="closeAndSave()">
+                  <div style="padding:6px 10px 4px;font-size:11px;color:var(--text-tertiary);font-weight:600;letter-spacing:0.05em;text-transform:uppercase;">
+                    Seç (birden fazla seçilebilir)
+                  </div>
+                  <!-- Kimseyi seçme butonu -->
+                  <button class="assignee-option" (click)="clearAll()">
                     <svg lucideUser [size]="16" style="color:var(--text-tertiary);" />
-                    <span style="color:var(--text-tertiary)">Kimse (atamayı kaldır)</span>
+                    <span style="color:var(--text-tertiary)">Kimseyi kaldır</span>
                   </button>
                   <div style="height:1px;background:var(--border-subtle);margin:2px 0;"></div>
                   @for (m of projectMembers(); track m.userId) {
                     <button class="assignee-option"
-                            [class.active]="task()!.assigneeUserId === m.userId"
-                            (click)="assignTo(m.userId)">
+                            [class.active]="isSelected(m.userId)"
+                            (click)="toggleMember(m)">
                       <tn-avatar [user]="{ firstName: m.firstName, lastName: m.lastName, avatarUrl: m.avatarUrl }" [size]="22" />
                       <span>{{ m.firstName }} {{ m.lastName }}</span>
+                      @if (isSelected(m.userId)) {
+                        <span style="margin-left:auto;color:var(--accent);font-size:13px;">✓</span>
+                      }
                     </button>
                   }
                   @if (!projectMembers().length) {
                     <p style="padding:8px 12px;font-size:12px;color:var(--text-tertiary);margin:0;">Üye yükleniyor...</p>
                   }
+                  <!-- Kaydet butonu -->
+                  <div style="padding:6px 8px;border-top:1px solid var(--border-subtle);">
+                    <button class="btn btn-primary btn-sm" style="width:100%;justify-content:center;"
+                            (click)="saveAssignees()">
+                      Kaydet ({{ selectedAssigneeIds().length }} kişi)
+                    </button>
+                  </div>
                 </div>
               }
             </div>
@@ -395,14 +423,25 @@ const PRIORITY_LABELS: Record<string, string> = {
 
     .td-assignee { display: flex; align-items: center; gap: var(--space-2); font-size: 13px; color: var(--text-primary); }
 
-    .assignee-btn {
+    .assignee-list {
       display: flex; align-items: center; gap: 6px;
-      width: 100%; padding: 5px 8px;
+      padding: 5px 8px; cursor: pointer;
       border: 1px solid var(--border-default); border-radius: var(--radius-md);
-      background: var(--bg-card); cursor: pointer; font-size: 13px;
-      color: var(--text-primary); transition: border-color 120ms;
+      background: var(--bg-card); transition: border-color 120ms; min-height: 34px;
       &:hover { border-color: var(--border-strong); }
     }
+
+    .avatar-stack { display: flex; }
+    .stacked-avatar { margin-left: -6px; border: 2px solid var(--bg-card); border-radius: 50%; }
+    .stacked-avatar:first-child { margin-left: 0; }
+    .avatar-more {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: var(--bg-muted); border: 2px solid var(--bg-card);
+      font-size: 10px; font-weight: 600; color: var(--text-secondary);
+      display: flex; align-items: center; justify-content: center;
+      margin-left: -6px;
+    }
+    .assignee-names { font-size: 13px; color: var(--text-primary); }
 
     .assignee-dropdown {
       position: absolute; top: calc(100% + 4px); left: 0; right: 0;
@@ -477,8 +516,9 @@ export class TaskDetailDialogComponent implements OnInit {
   protected commentDraft = ''; // Bug 1: (valueChange) ile senkronize edilir
 
   // Assignee picker state
-  protected showAssigneePicker = signal(false);
-  protected projectMembers     = signal<ProjectMemberDto[]>([]);
+  protected showAssigneePicker   = signal(false);
+  protected projectMembers       = signal<ProjectMemberDto[]>([]);
+  protected selectedAssigneeIds  = signal<string[]>([]);
 
   // Bug 3b: 'Critical' → 'Urgent' (backend enum değeri)
   protected readonly priorities      = ['Low', 'Normal', 'High', 'Urgent'];
@@ -560,10 +600,54 @@ export class TaskDetailDialogComponent implements OnInit {
   // ── Assignee picker ──────────────────────────────────────────────────────
 
   protected toggleAssigneePicker(): void {
-    if (!this.showAssigneePicker() && !this.projectMembers().length) {
-      this.loadProjectMembers();
+    if (!this.showAssigneePicker()) {
+      if (!this.projectMembers().length) this.loadProjectMembers();
+      // Picker açılırken mevcut atananları seçili işaretle
+      this.selectedAssigneeIds.set(this.task()?.assignees?.map(a => a.userId) ?? []);
     }
-    this.showAssigneePicker.update(v => !v);
+    this.showAssigneePicker.set(!this.showAssigneePicker());
+  }
+
+  protected isSelected(userId: string): boolean {
+    return this.selectedAssigneeIds().includes(userId);
+  }
+
+  protected toggleMember(member: ProjectMemberDto): void {
+    const ids = this.selectedAssigneeIds();
+    if (ids.includes(member.userId)) {
+      this.selectedAssigneeIds.set(ids.filter(id => id !== member.userId));
+    } else {
+      this.selectedAssigneeIds.set([...ids, member.userId]);
+    }
+  }
+
+  protected clearAll(): void {
+    this.selectedAssigneeIds.set([]);
+  }
+
+  protected closeAndSave(): void {
+    this.saveAssignees();
+  }
+
+  protected saveAssignees(): void {
+    const ids = this.selectedAssigneeIds();
+    this.showAssigneePicker.set(false);
+
+    this.http.put<TaskDetailDto>(
+      `${this.api.baseUrl}/api/tasks/${this.data.taskId}/assignees`,
+      { assigneeUserIds: ids }
+    ).pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(updated => {
+        // Güncel assignees listesini local olarak da oluştur (backend response'u beklemeden)
+        const members = this.projectMembers();
+        const assignees = ids.map(id => {
+          const m = members.find(p => p.userId === id);
+          return m ? { userId: m.userId, firstName: m.firstName, lastName: m.lastName, avatarUrl: m.avatarUrl } : null;
+        }).filter(Boolean) as import('../../../shared/types/api-types').AssigneeDto[];
+
+        this.task.update(prev => prev ? { ...prev, ...updated, assignees } : prev);
+        this.boardsService.applyTaskUpdated({ ...updated, assignees } as any);
+      });
   }
 
   private loadProjectMembers(): void {
@@ -573,20 +657,6 @@ export class TaskDetailDialogComponent implements OnInit {
       `${this.api.baseUrl}/api/projects/${projectId}`
     ).pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(res => this.projectMembers.set((res as any).members ?? []));
-  }
-
-  protected assignTo(userId: string | null): void {
-    const t = this.task();
-    if (!t) return;
-    this.showAssigneePicker.set(false);
-    this.http.patch<TaskDetailDto>(
-      `${this.api.baseUrl}/api/tasks/${this.data.taskId}/assign`,
-      { assigneeUserId: userId }
-    ).pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(updated => {
-        this.task.update(prev => prev ? { ...prev, ...updated } : prev);
-        this.boardsService.applyTaskUpdated(updated as any);
-      });
   }
 
   // ── Comment ──────────────────────────────────────────────────────────────
