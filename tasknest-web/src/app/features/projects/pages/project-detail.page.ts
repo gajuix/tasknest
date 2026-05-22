@@ -10,6 +10,7 @@ import { finalize } from 'rxjs';
 import { LucidePlus, LucideLayoutDashboard } from '@lucide/angular';
 import { ProjectsService } from '../projects.service';
 import { BoardsService } from '../../boards/boards.service';
+import { ProjectMembersComponent } from '../components/project-members.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
@@ -20,7 +21,7 @@ import { ProjectDetailDto, BoardDto } from '../../../shared/types/api-types';
   selector: 'tn-project-detail-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ReactiveFormsModule, PageHeaderComponent, EmptyStateComponent, LucidePlus, LucideLayoutDashboard],
+  imports: [RouterLink, ReactiveFormsModule, PageHeaderComponent, EmptyStateComponent, ProjectMembersComponent, LucidePlus, LucideLayoutDashboard],
   template: `
     @if (loading()) {
       <div class="skeleton" style="height: 60px; margin-bottom: 24px;"></div>
@@ -88,11 +89,15 @@ import { ProjectDetailDto, BoardDto } from '../../../shared/types/api-types';
         }
       }
 
-      <!-- Members Tab (placeholder) -->
-      @if (activeTab() === 'members') {
-        <div style="color: var(--text-secondary); padding: 32px 0; text-align: center; font-size: 14px;">
-          Üye yönetimi DUR 17'de eklenecek.
-        </div>
+      <!-- Members Tab -->
+      @if (activeTab() === 'members' && project()) {
+        <tn-project-members
+          [projectId]="project()!.id"
+          [workspaceId]="project()!.workspaceId"
+          [members]="project()!.members"
+          [isAdmin]="isAdmin()"
+          (changed)="reloadProject()"
+        />
       }
 
       <!-- Settings Tab -->
@@ -213,6 +218,13 @@ export class ProjectDetailPage implements OnInit {
         },
         error: () => { this.loading.set(false); this.router.navigate(['/workspaces']); },
       });
+  }
+
+  protected reloadProject(): void {
+    const id = this.route.snapshot.paramMap.get('projectId')!;
+    this.projectsService.loadOne(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(p => this.project.set(p));
   }
 
   private loadBoards(projectId: string): void {

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, redirectIfAuthenticated } from './core/auth/auth.guard';
+import { authGuard } from './core/auth/auth.guard';
 import { roleGuard } from './core/auth/role.guard';
 
 export const routes: Routes = [
@@ -56,6 +56,12 @@ export const routes: Routes = [
         path: 'members',
         loadComponent: () =>
           import('./features/members/pages/members-list.page').then(m => m.MembersListPage),
+        canActivate: [roleGuard(['Owner', 'Admin'])],
+      },
+      {
+        path: 'members/invite',
+        loadComponent: () =>
+          import('./features/members/pages/invite-member.page').then(m => m.InviteMemberPage),
         canActivate: [roleGuard(['Owner', 'Admin'])],
       },
       {

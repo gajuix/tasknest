@@ -12,6 +12,7 @@ import { WorkspacesService } from '../workspaces.service';
 import { ProjectsService } from '../../projects/projects.service';
 import { CreateProjectDialogComponent } from '../../projects/components/create-project-dialog.component';
 import { ProjectCardComponent } from '../../projects/components/project-card.component';
+import { WorkspaceMembersComponent } from '../components/workspace-members.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { CurrentUserService } from '../../../core/current-user/current-user.service';
@@ -24,7 +25,7 @@ import { WorkspaceDetailDto, ProjectDto } from '../../../shared/types/api-types'
   imports: [
     RouterLink, ReactiveFormsModule,
     PageHeaderComponent, EmptyStateComponent,
-    ProjectCardComponent,
+    ProjectCardComponent, WorkspaceMembersComponent,
     LucidePlus, LucideSettings,
   ],
   template: `
@@ -91,11 +92,14 @@ import { WorkspaceDetailDto, ProjectDto } from '../../../shared/types/api-types'
         }
       }
 
-      <!-- Members Tab (placeholder) -->
-      @if (activeTab() === 'members') {
-        <div style="color: var(--text-secondary); padding: 32px 0; text-align: center; font-size: 14px;">
-          Üye yönetimi DUR 17'de eklenecek.
-        </div>
+      <!-- Members Tab -->
+      @if (activeTab() === 'members' && workspace()) {
+        <tn-workspace-members
+          [workspaceId]="workspace()!.id"
+          [members]="workspace()!.members"
+          [isAdmin]="isAdmin()"
+          (changed)="reloadWorkspace()"
+        />
       }
 
       <!-- Settings Tab -->
@@ -194,6 +198,14 @@ export class WorkspaceDetailPage implements OnInit {
         },
         error: () => { this.loading.set(false); this.router.navigate(['/workspaces']); },
       });
+  }
+
+  /** Üye ekleme/çıkarma sonrası workspace'i ve üyeleri yeniden yükler. */
+  protected reloadWorkspace(): void {
+    const id = this.route.snapshot.paramMap.get('workspaceId')!;
+    this.workspacesService.loadOne(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(ws => this.workspace.set(ws));
   }
 
   private loadProjects(workspaceId: string): void {

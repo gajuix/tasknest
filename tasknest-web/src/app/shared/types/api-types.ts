@@ -89,6 +89,7 @@ export interface UserDto {
   tenantRole: TenantRole;
   username: string;
   isActive: boolean;
+  lastLoginAt?: string | null;
   createdAt: string;
 }
 
@@ -102,6 +103,22 @@ export interface InviteUserDto {
   firstName: string;
   lastName: string;
   tenantRole: TenantRole;
+}
+
+export interface InvitationCreatedDto {
+  invitationId: string;
+  email: string;
+  expiresAt: string;
+  rawToken: string;
+}
+
+export interface AssignTaskDto {
+  assigneeUserId: string | null;
+}
+
+export interface UpdateUserProfileDto {
+  firstName: string;
+  lastName: string;
 }
 
 export interface InvitationDto {

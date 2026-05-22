@@ -268,8 +268,46 @@ connection.on("CommentAdded",(comment) => { /* append comment */ });
 - ✅ **Phase 1** — Auth, JWT, multi-tenant foundation, BCrypt, refresh tokens
 - ✅ **Phase 2** — Workspaces, Projects, Boards, Lists, Labels, RBAC, invitation flow
 - ✅ **Phase 3** — Tasks (full lifecycle), SignalR real-time, Subtasks, Comments, Attachments, Time tracking, Activity log, Notifications
-- 🚧 **Phase 4** — Angular 18 frontend, Hangfire background jobs, email notifications, dashboard analytics, Docker
-- 📅 **Phase 5** — .NET MAUI mobile app, push notifications, OAuth2 (Google/GitHub)
+- ✅ **Phase 4** — Backend production polish: Docker, CI/CD, Hangfire jobs, rate limiting, health checks
+- ✅ **Phase 5** — Angular 20 frontend: kanban board, drag-drop, real-time SignalR, member management, full task workflow
+- 📅 **Phase 6** — Email notifications, OAuth2 (Google/GitHub), mobile app (.NET MAUI)
+
+---
+
+---
+
+## 🖥️ Frontend (Angular 20)
+
+```bash
+cd tasknest-web
+npm install
+ng serve        # http://localhost:4200
+```
+
+**Production build:**
+```bash
+ng build --configuration=production
+# Output: dist/tasknest-web/browser
+```
+
+| | |
+|---|---|
+| **Framework** | Angular 20, standalone components everywhere |
+| **State** | `BehaviorSubject` + `signal()` — no NgRx |
+| **Real-time** | SignalR `BoardHub` with auto-reconnect |
+| **Drag-drop** | Angular CDK with optimistic updates + rollback |
+| **Forms** | Reactive Forms, `ngModel` for inline editing |
+| **Change Detection** | `OnPush` throughout |
+
+**Key features implemented:**
+- Kanban board with cross-column drag-drop
+- Real-time task moves via SignalR (idempotent mutations prevent double-apply)
+- Task detail dialog: inline editing, subtasks, comments, `@mention`, attachments, time tracker
+- Workspace + Project member management (workspace-first constraint enforced in UI)
+- Notification bell with 60s polling
+- My Tasks page with status/priority filters
+- Settings page (profile update)
+- Invite member flow with copyable token link
 
 ---
 
