@@ -12,10 +12,12 @@ obj/
 *.nupkg
 .nuget/
 
-## User Secrets
-*/appsettings.*.json
-!*/appsettings.json
-!*/appsettings.Example.json
+## User Secrets — NEVER commit these
+src/TaskNest.Api/appsettings.Development.json
+src/TaskNest.Api/appsettings.Production.json
+src/TaskNest.Api/appsettings.Local.json
+src/TaskNest.Api/appsettings.*.local.json
+# Testing.json stays (no real secrets, InMemory DB)
 
 ## Logs
 logs/
